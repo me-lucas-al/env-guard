@@ -1,6 +1,7 @@
 node_modules
 dist
 .next
+next-env.d.ts
 drizzle
 pnpm-lock.yaml
 coverage

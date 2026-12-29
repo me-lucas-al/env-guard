@@ -17,5 +17,22 @@ services:
       timeout: 5s
       retries: 10
 
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: env-guard-web
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://envguard:${POSTGRES_PASSWORD:-envguard_dev_password}@postgres:5432/env_guard
+      ENV_GUARD_MASTER_KEY: ${ENV_GUARD_MASTER_KEY:?ENV_GUARD_MASTER_KEY is required}
+      UNLOCK_TTL_MINUTES: ${UNLOCK_TTL_MINUTES:-10}
+      SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-24}
+    ports:
+      - "3000:3000"
+
 volumes:
   env_guard_pg_data:
