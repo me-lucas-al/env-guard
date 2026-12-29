@@ -1,5 +1,6 @@
 "use client";
 
+import { serializeEnvEntries } from "@env-guard/crypto/env-parser";
 import { useState } from "react";
 import { EnvEditorToolbar } from "@/components/projects/env-editor-toolbar";
 import { EnvVariablesTable } from "@/components/projects/env-variables-table";
@@ -31,7 +32,8 @@ export function EnvEditorPanel({
 
   const selectEditorMode = (nextMode: "table" | "raw") => {
     if (nextMode === "raw" && canWrite) {
-      setRawText(variables.map((item) => `${item.key}=${item.value}`).join("\n"));
+      const validEntries = variables.filter((item) => item.key.trim().length > 0);
+      setRawText(serializeEnvEntries(validEntries));
       setMode("raw");
       return;
     }
