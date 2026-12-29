@@ -77,7 +77,8 @@ export function serializeEnvExample(entries: EnvEntry[]): string {
     return "";
   }
   const lines = entries.map((entry) => {
-    const prefix = entry.description ? `# ${entry.description}\n` : "";
+    const cleanDesc = entry.description?.replace(/\r?\n/g, " ").trim();
+    const prefix = cleanDesc ? `# ${cleanDesc}\n` : "";
     return `${prefix}${entry.key}=`;
   });
   return lines.join("\n") + "\n";

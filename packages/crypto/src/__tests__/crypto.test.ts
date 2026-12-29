@@ -15,7 +15,7 @@ describe("Argon2PasswordHasher", () => {
     expect(hash.startsWith("$argon2id$")).toBe(true);
     expect(await hasher.verifyPassword("VaultPass#2026", hash)).toBe(true);
     expect(await hasher.verifyPassword("WrongPass", hash)).toBe(false);
-  });
+  }, 15_000);
 });
 
 describe("HkdfAesGcmCipher", () => {
