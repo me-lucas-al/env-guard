@@ -1,64 +1,43 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { createDatabaseClient, createDatabasePool } from "../client.js";
 import {
-  auditLogs,
   envFiles,
+  envFileVersions,
   envVariables,
   environments,
-  projectUnlockSessions,
-  projects,
-  users
+  projects
 } from "../schema/index.js";
+import { cleanupTestUser, createTestUserAndProject, openTestDatabase } from "./test-db.js";
 
-const pool = createDatabasePool(
-  process.env.DATABASE_URL ?? "postgresql://envguard:envguard_dev_password@localhost:5432/env_guard"
-);
-const db = createDatabaseClient(pool);
+const { pool, db } = openTestDatabase();
 
 afterAll(async () => {
   await pool.end();
 });
 
-describe("PostgreSQL Drizzle integration", () => {
-  it("persists user, project, environment, env file, encrypted variable, unlock session and audit log", async () => {
-    const suffix = Date.now().toString(36);
-    const [createdUser] = await db
-      .insert(users)
-      .values({
-        name: "Integration Admin",
-        email: `int-${suffix}@envguard.local`,
-        passwordHash: "$argon2id$v=19$m=65536,t=3,p=4$test",
-        globalRole: "ADMIN"
-      })
-      .returning();
-
-    expect(createdUser).toBeDefined();
-    const userId = createdUser!.id;
-
+describe("PostgreSQL core schema and unique constraints", () => {
+  it("persists env files, encrypted variables, version snapshots and enforces uniqueness", async () => {
+    const { userId, projectId, projectSlug } = await createTestUserAndProject(db, "core");
     try {
-      const [createdProject] = await db
-        .insert(projects)
-        .values({
-          name: "Demo Monorepo",
-          slug: `demo-${suffix}`,
-          ownerId: userId
-        })
-        .returning();
+      await expect(
+        db.insert(projects).values({ name: "Dup", slug: projectSlug, ownerId: userId })
+      ).rejects.toThrow();
 
       const [devEnv] = await db
         .insert(environments)
-        .values({ projectId: createdProject!.id, type: "development" })
+        .values({ projectId, type: "development" })
         .returning();
 
       const [file] = await db
         .insert(envFiles)
-        .values({
-          environmentId: devEnv!.id,
-          folderPath: "apps/web",
-          fileName: ".env.local"
-        })
+        .values({ environmentId: devEnv!.id, folderPath: "apps/web", fileName: ".env.local" })
         .returning();
+
+      await expect(
+        db
+          .insert(envFiles)
+          .values({ environmentId: devEnv!.id, folderPath: "apps/web", fileName: ".env.local" })
+      ).rejects.toThrow();
 
       await db.insert(envVariables).values({
         envFileId: file!.id,
@@ -68,31 +47,32 @@ describe("PostgreSQL Drizzle integration", () => {
         authTag: "tag123"
       });
 
-      await db.insert(projectUnlockSessions).values({
-        userId,
-        projectId: createdProject!.id,
-        tokenHash: `hash-${suffix}`,
-        expiresAt: new Date(Date.now() + 600_000)
-      });
+      await db.insert(envFileVersions).values([
+        {
+          envFileId: file!.id,
+          versionNumber: 1,
+          encryptedSnapshot: "snap-v1",
+          iv: "iv-v1",
+          authTag: "tag-v1",
+          createdBy: userId
+        },
+        {
+          envFileId: file!.id,
+          versionNumber: 2,
+          encryptedSnapshot: "snap-v2",
+          iv: "iv-v2",
+          authTag: "tag-v2",
+          createdBy: userId
+        }
+      ]);
 
-      await db.insert(auditLogs).values({
-        actorUserId: userId,
-        projectId: createdProject!.id,
-        source: "WEB",
-        action: "PROJECT_UNLOCKED",
-        metadata: { folderPath: "apps/web" }
-      });
-
-      const fetchedVars = await db
+      const snapshots = await db
         .select()
-        .from(envVariables)
-        .where(eq(envVariables.envFileId, file!.id));
-
-      expect(fetchedVars).toHaveLength(1);
-      expect(fetchedVars[0]?.key).toBe("DATABASE_URL");
+        .from(envFileVersions)
+        .where(eq(envFileVersions.envFileId, file!.id));
+      expect(snapshots).toHaveLength(2);
     } finally {
-      await db.delete(projects).where(eq(projects.ownerId, userId));
-      await db.delete(users).where(eq(users.id, userId));
+      await cleanupTestUser(db, userId);
     }
   });
 });

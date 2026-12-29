@@ -16,7 +16,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push --force",
-    "test:integration": "vitest run src/__tests__/database.integration.test.ts"
+    "test:integration": "vitest run src/__tests__"
   },
   "dependencies": {
     "drizzle-orm": "^0.43.1",
