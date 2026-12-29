@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { ClientApiError, isProjectLockedError } from "@/shared/http/api-client";
+import { useVaultActionRunner } from "@/hooks/use-vault-action-runner";
 import { downloadTextFile } from "@/shared/http/download-text-file";
 import {
   createProjectEnvFile,
@@ -24,27 +23,18 @@ interface FileActionsArgs {
 }
 
 export function useProjectFileActions(args: FileActionsArgs) {
-  const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const { saving, notice, setNotice, errorMessage, runAction } = useVaultActionRunner(
+    args.onVaultLocked
+  );
 
-  const runAction = async (work: () => Promise<void>): Promise<boolean> => {
-    setErrorMessage(null);
-    setSaving(true);
-    try {
-      await work();
-      return true;
-    } catch (error) {
-      if (isProjectLockedError(error)) {
-        args.onVaultLocked();
-        return false;
-      }
-      setErrorMessage(error instanceof ClientApiError ? error.message : "Operation failed");
-      return false;
-    } finally {
-      setSaving(false);
-    }
-  };
+  const runFileMutation = (work: (fileId: string) => Promise<unknown>, successMessage: string) =>
+    runAction(async () => {
+      if (!args.activeFileId) return;
+      const fileId = args.activeFileId;
+      await work(fileId);
+      await Promise.all([args.loadFileContents(fileId), args.loadMetadata()]);
+      setNotice(successMessage);
+    });
 
   const createFolderFile = async (folderPath: string, fileName: string) => {
     await runAction(async () => {
@@ -55,36 +45,31 @@ export function useProjectFileActions(args: FileActionsArgs) {
     });
   };
 
-  const saveCurrentFile = () =>
-    runAction(async () => {
-      if (!args.activeFileId) return;
-      const variables = args.variables.filter((item) => item.key.trim().length > 0);
-      await saveProjectEnvVariables(args.slug, args.activeFileId, variables);
-      await args.loadFileContents(args.activeFileId);
-      setNotice("Encrypted and saved new version.");
-    });
+  const saveCurrentFile = () => {
+    const valid = args.variables.filter((item) => item.key.trim().length > 0);
+    return runFileMutation(
+      (id) => saveProjectEnvVariables(args.slug, id, valid),
+      "Encrypted and saved new version."
+    );
+  };
 
   const importRawToFile = (rawContent: string) =>
-    runAction(async () => {
-      if (!args.activeFileId) return;
-      await importProjectRawEnv(args.slug, args.activeFileId, rawContent);
-      await args.loadFileContents(args.activeFileId);
-      setNotice("Imported and encrypted variables.");
-    });
+    runFileMutation(
+      (id) => importProjectRawEnv(args.slug, id, rawContent),
+      "Imported and encrypted variables."
+    );
+
+  const rollbackFile = (versionNumber: number) =>
+    runFileMutation(
+      (id) => rollbackProjectEnvVersion(args.slug, id, versionNumber),
+      `Restored snapshot v${versionNumber}.`
+    );
 
   const downloadExport = (format: "env" | "example") =>
     runAction(async () => {
       if (!args.activeFileId) return;
       const res = await exportProjectEnvFile(args.slug, args.activeFileId, format);
       downloadTextFile(res.fileName, res.content);
-    });
-
-  const rollbackFile = (versionNumber: number) =>
-    runAction(async () => {
-      if (!args.activeFileId) return;
-      await rollbackProjectEnvVersion(args.slug, args.activeFileId, versionNumber);
-      await args.loadFileContents(args.activeFileId);
-      setNotice(`Restored snapshot v${versionNumber}.`);
     });
 
   return {

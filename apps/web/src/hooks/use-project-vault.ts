@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useVaultUnlockState } from "@/hooks/use-vault-unlock-state";
 import { isProjectLockedError } from "@/shared/http/api-client";
 import {
@@ -28,6 +28,7 @@ export function useProjectVault(
   const [activeFileId, setActiveFileId] = useState<string | null>(initialFileId ?? null);
   const [variables, setVariables] = useState<EnvVariableDto[]>([]);
   const [versions, setVersions] = useState<VersionHistoryDto[]>([]);
+  const envInitKeyRef = useRef<string | null>(null);
 
   const clearLoadedSecrets = useCallback(() => {
     setVariables([]);
@@ -41,10 +42,15 @@ export function useProjectVault(
     setProject(bundle.project);
     unlockState.syncUnlockStatus(bundle.unlocked, bundle.expiresAt);
     setFiles(bundle.files);
-    const preferred = bundle.project.allowedEnvironments.includes(initialEnv as EnvironmentType)
-      ? (initialEnv as EnvironmentType)
-      : bundle.project.allowedEnvironments[0];
-    if (preferred) setActiveEnv(preferred);
+    const allowed = bundle.project.allowedEnvironments;
+    const initKey = `${slug}:${initialEnv ?? ""}`;
+    if (envInitKeyRef.current !== initKey) {
+      envInitKeyRef.current = initKey;
+      const preferred = allowed.includes(initialEnv as EnvironmentType)
+        ? (initialEnv as EnvironmentType)
+        : allowed[0];
+      if (preferred) setActiveEnv(preferred);
+    }
   }, [slug, initialEnv, unlockState.syncUnlockStatus]);
 
   const loadFileContents = useCallback(
