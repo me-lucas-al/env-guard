@@ -71,7 +71,8 @@ export interface EnvGuardApiClient {
     projectSlug: string,
     environment: McpEnvironmentType,
     folderPath: string,
-    fileName: string
+    fileName: string,
+    mode?: "sync" | "diff"
   ): Promise<McpSyncPayload>;
   pushEnvFile(input: McpPushInput): Promise<McpPushResult>;
 }

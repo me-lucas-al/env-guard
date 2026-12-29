@@ -1,72 +1,40 @@
-import { Sha256TokenGenerator } from "@env-guard/crypto";
 import { describe, expect, it } from "vitest";
 import { ForbiddenError, UnauthorizedError } from "@/shared/errors/app-error";
-import { McpTokenVerifierService } from "@/slices/mcp-tokens/mcp-token-verifier.service";
-import type { McpTokenRepository } from "@/slices/mcp-tokens/mcp-tokens.repository";
-import { ProjectAccessService } from "@/slices/projects/project-access.service";
-import type { ProjectRepository } from "@/slices/projects/projects.repository";
-import { InMemoryAuthRepository } from "./test-fakes";
+import { buildMcpVerifierFixture } from "./mcp-verifier-fixtures";
 
-describe("McpTokenVerifierService live RBAC revalidation", () => {
-  it("blocks MCP push with 403 when token owner was demoted from DEVELOPER to VIEWER", async () => {
-    const generator = new Sha256TokenGenerator();
-    const issued = generator.generateToken("eg_live_");
-    const authRepo = new InMemoryAuthRepository();
-    const owner = await authRepo.createUser({
-      name: "Demoted Dev",
-      email: "dev@x.io",
-      passwordHash: "hash:x",
-      globalRole: "VIEWER"
-    });
-    const projectRepo = {
-      findBySlug: async () => ({
-        id: "p1",
-        name: "Core",
-        slug: "core",
-        description: "",
-        ownerId: "u1"
-      }),
-      findMembership: async () => ({
-        role: "VIEWER" as const,
-        allowedEnvironments: ["development" as const]
-      })
-    } as unknown as ProjectRepository;
-    const tokenRepo = {
-      findActiveByHash: async (hash: string) =>
-        hash === issued.tokenHash
-          ? {
-              id: "tok-1",
-              userId: owner.id,
-              projectId: "p1",
-              projectSlug: "core",
-              projectName: "Core",
-              allowedEnvironments: ["development" as const, "production" as const],
-              scopes: ["read" as const, "write" as const]
-            }
-          : null,
-      touchLastUsed: async () => {}
-    } as unknown as McpTokenRepository;
+describe("McpTokenVerifierService live RBAC revalidation and audit logging", () => {
+  it("blocks unauthorized MCP attempts and records MCP_ACCESS_DENIED events", async () => {
+    const { verifier, auditRepo, active, revoked, orphan } = await buildMcpVerifierFixture();
 
-    const verifier = new McpTokenVerifierService(
-      tokenRepo,
-      authRepo,
-      new ProjectAccessService(projectRepo),
-      generator
-    );
-    const header = `Bearer ${issued.plainToken}`;
-
-    await expect(verifier.verifyBearerToken(header, "development", "write")).rejects.toThrow(
-      ForbiddenError
-    );
-    await expect(verifier.verifyBearerToken(header, "production", "read")).rejects.toThrow(
-      ForbiddenError
-    );
-    await expect(verifier.verifyBearerToken(header, "development", "read")).resolves.toMatchObject({
-      allowedEnvironments: ["development"],
-      scopes: ["read"]
-    });
     await expect(
-      verifier.verifyBearerToken("Bearer eg_live_revoked", "development", "read")
+      verifier.verifyBearerToken(`Bearer ${active.plainToken}`, "development", "write")
+    ).rejects.toThrow(ForbiddenError);
+    await expect(
+      verifier.verifyBearerToken(`Bearer ${active.plainToken}`, "production", "read")
+    ).rejects.toThrow(ForbiddenError);
+    await expect(
+      verifier.verifyBearerToken(`Bearer ${revoked.plainToken}`, "development", "read")
     ).rejects.toThrow(UnauthorizedError);
+    await expect(
+      verifier.verifyBearerToken(`Bearer ${orphan.plainToken}`, "development", "read")
+    ).rejects.toThrow(UnauthorizedError);
+    await expect(
+      verifier.verifyBearerToken(`Bearer ${active.plainToken}`, "development", "read")
+    ).resolves.toMatchObject({ allowedEnvironments: ["development"], scopes: ["read"] });
+
+    expect(auditRepo.events).toHaveLength(4);
+    expect(
+      auditRepo.events.every((e) => e.source === "MCP" && e.action === "MCP_ACCESS_DENIED")
+    ).toBe(true);
+    expect(auditRepo.events[0]?.metadata).toMatchObject({
+      tokenPrefix: active.tokenPrefix,
+      environment: "development"
+    });
+    expect(auditRepo.events[1]?.metadata).toMatchObject({ environment: "production" });
+    expect(auditRepo.events[2]?.metadata).toMatchObject({
+      tokenPrefix: revoked.tokenPrefix,
+      reason: "Revoked MCP token"
+    });
+    expect(auditRepo.events[3]?.actorUserId).toBeNull();
   });
 });

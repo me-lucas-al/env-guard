@@ -41,7 +41,13 @@ export function registerReadTools(
       fileName: z.string().default(".env")
     },
     async ({ projectSlug, environment, folderPath, fileName }) => {
-      const remote = await apiClient.fetchEnvFile(projectSlug, environment, folderPath, fileName);
+      const remote = await apiClient.fetchEnvFile(
+        projectSlug,
+        environment,
+        folderPath,
+        fileName,
+        "diff"
+      );
       const comparison = await syncService.diffAgainstRemote(
         remote.folderPath,
         remote.fileName,

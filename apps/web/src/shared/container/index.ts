@@ -1,4 +1,5 @@
 import { getSessionTtlMs, getUnlockTtlMs } from "@/shared/lib/env-config";
+import { AuditService } from "@/slices/audit/audit.service";
 import { AuthService } from "@/slices/auth/auth.service";
 import { SessionIssuerService } from "@/slices/auth/session-issuer.service";
 import { McpTokenVerifierService } from "@/slices/mcp-tokens/mcp-token-verifier.service";
@@ -59,16 +60,19 @@ function buildContainer() {
     infra.mcpTokenRepository,
     infra.authRepository,
     projectAccessService,
-    infra.tokenGenerator
+    infra.tokenGenerator,
+    infra.auditRepository
   );
   const globalSearchService = new GlobalSearchService(
     infra.searchRepository,
     infra.projectRepository
   );
   const teamService = new TeamService(infra.teamRepository, infra.auditRepository);
+  const auditService = new AuditService(infra.auditRepository, projectsService);
 
   return {
     auditRepository: infra.auditRepository,
+    auditService,
     authService,
     projectAccessService,
     projectUnlockGuardService,
