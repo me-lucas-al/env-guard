@@ -1,82 +1,82 @@
 # Env Guard
 
-[![CI](https://github.com/env-guard/env-guard/actions/workflows/ci.yml/badge.svg)](./.github/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg)](./LICENSE)
+[![CI](https://github.com/me-lucas-al/env-guard/actions/workflows/ci.yml/badge.svg)](./.github/workflows/ci.yml)
+[![Licença: MIT](https://img.shields.io/badge/License-MIT-amber.svg)](./LICENSE)
 
-**Env Guard** is a modern, self-hostable encrypted `.env` and secrets vault built for engineering teams and AI-assisted workflows. Organize secrets by **Project**, **Environment** (`development`, `staging`, `production`), and exact **Folder / File Path** (`apps/web/.env.local`, `apps/api/.env`, `.env`), protect every project behind an **Argon2id password unlock gate**, encrypt secrets at rest in **PostgreSQL** with **HKDF-SHA256 + AES-256-GCM Envelope Encryption**, and keep local `.env` files automatically synchronized through a scoped **Model Context Protocol (MCP) server**.
-
----
-
-## Key Features
-
-- **Project, Environment & Folder Organization:** Model real monorepos with multiple `.env` files per project and environment (`apps/web/.env.local`, `apps/api/.env`, `services/worker/.env`).
-- **Password-Gated Project Access (Argon2id):** Opening a project requires re-entering your account password (verified with Argon2id), issuing a revocable 10-minute unlock session stored in PostgreSQL with an instant `Lock now` control.
-- **Envelope Encryption at Rest:** `ENV_GUARD_MASTER_KEY` derives a dedicated per-project subkey via `HKDF-SHA256`, and every secret value and version snapshot is encrypted individually with `AES-256-GCM` (random 96-bit IV + 128-bit auth tag).
-- **Role-Based Access Control (RBAC):** Three roles (`ADMIN`, `DEVELOPER`, `VIEWER`) with granular per-project and per-environment permissions (`development`, `staging`, `production`).
-- **Structured Table & Raw `.env` Editor:** Masked values by default, 15-second auto-hide reveal, one-click copy, drag/paste `.env` import, and `.env.example` generator.
-- **Version History & One-Click Rollback:** Encrypted snapshot on every update with key-level diff view and instant rollback.
-- **Global Key Search (`Ctrl/Cmd + K`):** Find which project, environment, and folder defines a key without decrypting or exposing values.
-- **Scoped MCP Sync Server:** Automatically `diff`, `sync` (with automatic `.env.bak` backup and path-traversal guard), `push`, and generate `.env.example` from AI coding agents (Antigravity, Cursor, Claude Desktop) using SHA-256 hashed scoped tokens (`eg_live_...`).
-- **Complete Audit Trail:** Every web and MCP action (unlock, reveal, edit, rollback, sync, push) is recorded with actor, source, project, and timestamp.
-- **Dark-First Carbon & Amber/Gold Design System:** Built with `shadcn/ui`, Tailwind CSS, `Plus Jakarta Sans`, and `JetBrains Mono`, with full Dark/Light mode support.
+O **Env Guard** é um cofre web moderno e auto-hospedável para arquivos `.env` e segredos (secrets), projetado para times de engenharia e fluxos assistidos por IA. Organize variáveis por **Projeto**, **Ambiente** (`development`, `staging`, `production`) e **Pasta / Caminho exato do arquivo** (`apps/web/.env.local`, `apps/api/.env`, `.env`), proteja cada projeto com **desbloqueio obrigatório por senha (Argon2id)**, criptografe os segredos em repouso no **PostgreSQL** com **Envelope Encryption (HKDF-SHA256 + AES-256-GCM)** e mantenha os arquivos `.env` locais sincronizados automaticamente por meio de um servidor **Model Context Protocol (MCP)** com escopo restrito.
 
 ---
 
-## Architecture Overview
+## Principais Funcionalidades
+
+- **Organização por Projeto, Ambiente e Pasta:** Modela monorepos reais com múltiplos arquivos `.env` por projeto e ambiente (`apps/web/.env.local`, `apps/api/.env`, `services/worker/.env`).
+- **Acesso a Projetos Protegido por Senha (Argon2id):** Abrir qualquer projeto exige reconfirmar a senha da conta (validada com Argon2id), gerando uma sessão de desbloqueio revogável de 10 minutos no PostgreSQL com botão imediato `Lock now`.
+- **Envelope Encryption em Repouso:** `ENV_GUARD_MASTER_KEY` deriva uma subchave exclusiva por projeto via `HKDF-SHA256`, e cada valor de secret e snapshot de versão é cifrado individualmente com `AES-256-GCM` (IV aleatório de 96 bits + auth tag de 128 bits).
+- **Controle de Acesso por Perfis (RBAC):** Três perfis (`ADMIN`, `DEVELOPER`, `VIEWER`) com permissões granulares por projeto e por ambiente (`development`, `staging`, `production`).
+- **Editor Estruturado (Tabela) & Raw `.env`:** Valores mascarados por padrão, revelação com auto-ocultação após 15 segundos, cópia em 1 clique, importação por colagem/upload de `.env` e gerador de `.env.example`.
+- **Histórico de Versões & Rollback em 1 Clique:** Snapshot cifrado em toda alteração, com visualização de diff por chaves e restauração imediata.
+- **Busca Global por Chave (`Ctrl/Cmd + K`):** Localize em qual projeto, ambiente e pasta uma chave está definida sem decifrar ou expor seus valores.
+- **Servidor MCP com Escopo Restrito:** Execute `diff`, `sync` (com backup automático `.env.bak` em modo `0o600` e proteção contra path traversal e symlinks), `push` e geração de `.env.example` direto de agentes de IA (Antigravity, Cursor, Claude Desktop) usando tokens com hash SHA-256 (`eg_live_...`).
+- **Trilha de Auditoria Completa:** Todas as ações via Web e MCP (desbloqueio, visualização, edição, rollback, sync, push) são registradas com ator, origem, projeto e data/hora.
+- **Design System Dark-First Carbono & Amber/Gold:** Construído com `shadcn/ui`, Tailwind CSS, `Plus Jakarta Sans` e `JetBrains Mono`, com alternância fluida Dark/Light.
+
+---
+
+## Visão Geral da Arquitetura
 
 ```mermaid
 flowchart LR
-    User["Developer (Browser)"] -->|HttpOnly Session + Unlock Cookie| Web["apps/web (Next.js App Router)"]
-    Agent["AI Agent (Cursor / Claude / Antigravity)"] -->|stdio MCP| MCP["packages/mcp (MCP Server)"]
-    MCP -->|Bearer eg_live_... + Scope| Web
+    User["Desenvolvedor (Navegador)"] -->|Cookie HttpOnly de Sessão e Unlock| Web["apps/web (Next.js App Router)"]
+    Agent["Agente IA (Cursor / Claude / Antigravity)"] -->|stdio MCP| MCP["packages/mcp (Servidor MCP)"]
+    MCP -->|Bearer eg_live_... + Escopo| Web
     Web --> Crypto["packages/crypto (Argon2id + HKDF/AES-256-GCM)"]
     Web --> DB["packages/db (Drizzle ORM)"]
     DB --> PG[("PostgreSQL 16")]
-    MCP -->|Backup .env.bak + Path Guard| LocalEnv[".env in exact project folder"]
+    MCP -->|Backup .env.bak + Guarda de Symlink| LocalEnv[".env na pasta exata do projeto"]
 ```
 
-### Monorepo Structure
+### Estrutura do Monorepo
 
 ```text
 env-guard/
 ├── apps/
-│   └── web/            # Next.js App Router + Vertical Slice architecture + shadcn/ui
+│   └── web/            # Next.js App Router + arquitetura Vertical Slice + shadcn/ui
 ├── packages/
-│   ├── crypto/         # Argon2id, HKDF-SHA256 + AES-256-GCM, SHA-256 tokens, .env parser
-│   ├── db/             # Drizzle ORM schema, PostgreSQL client, migrations & integration tests
-│   └── mcp/            # TypeScript MCP server (stdio) with safe sync, diff, push & .env.bak
+│   ├── crypto/         # Argon2id, HKDF-SHA256 + AES-256-GCM, tokens SHA-256, parser .env
+│   ├── db/             # Schema Drizzle ORM, cliente PostgreSQL, migrations e testes de integração
+│   └── mcp/            # Servidor MCP TypeScript (stdio) com sync seguro, diff, push e .env.bak
 ├── docs/
-│   ├── PRODUCT_SPEC.md # Design System, Functional/Non-Functional Requirements & BDD User Stories
-│   ├── ARCHITECTURE.md # Vertical Slice design, ERD, Envelope Encryption & API/MCP contracts
-│   └── SECURITY.md     # Threat model, cryptographic parameters, RBAC matrix & unlock lifecycle
-└── docker-compose.yml  # PostgreSQL 16 + Env Guard Web ready in one command
+│   ├── PRODUCT_SPEC.md # Design System, Requisitos Funcionais/Não Funcionais e User Stories BDD
+│   ├── ARCHITECTURE.md # Arquitetura Vertical Slice, ERD, Envelope Encryption e contratos API/MCP
+│   └── SECURITY.md     # Modelo de ameaças, parâmetros criptográficos, matriz RBAC e ciclo de unlock
+└── docker-compose.yml  # PostgreSQL 16 + Env Guard Web prontos para rodar em 1 comando
 ```
 
 ---
 
-## Quick Start
+## Início Rápido (Quick Start)
 
-### Prerequisites
+### Pré-requisitos
 
-- Node.js `20+` (tested on `24.x`)
-- `pnpm` `9+`
-- Docker & Docker Compose (for PostgreSQL 16)
+- Node.js `20+` (testado em `22.x` e `24.x`)
+- `pnpm` `12+`
+- Docker e Docker Compose (para PostgreSQL 16)
 
-### 1. Environment Setup
+### 1. Configuração das Variáveis de Ambiente
 
 ```bash
 cp .env.example .env
 ```
 
-Generate a 32-byte hex `ENV_GUARD_MASTER_KEY` (required by Docker Compose and production):
+Gere uma `ENV_GUARD_MASTER_KEY` de 32 bytes em hexadecimal (obrigatória no Docker Compose e em produção):
 
 ```bash
 openssl rand -hex 32
 ```
 
-(Or with Node.js: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.)
+(Ou com Node.js: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.)
 
-### 2. Start PostgreSQL & Push Schema
+### 2. Subir PostgreSQL e Aplicar o Schema
 
 ```bash
 pnpm install
@@ -84,15 +84,15 @@ docker compose up -d postgres
 pnpm --filter @env-guard/db db:push
 ```
 
-### 3. Run Locally
+### 3. Rodar Localmente
 
 ```bash
 pnpm --filter @env-guard/web dev
 ```
 
-Open `http://localhost:3000`, register your first account (the first user receives the `ADMIN` role automatically), create a project, and unlock it with your password.
+Abra `http://localhost:3000`, crie sua primeira conta (o primeiro usuário recebe o perfil `ADMIN` automaticamente), crie um projeto e desbloqueie-o com sua senha.
 
-### 4. Run Everything with Docker Compose
+### 4. Subir Tudo com Docker Compose
 
 ```bash
 docker compose up --build
@@ -100,67 +100,67 @@ docker compose up --build
 
 ---
 
-## MCP Server Setup (Automatic `.env` Sync)
+## Configuração do Servidor MCP (Sync Automático de `.env`)
 
-1. In Env Guard Web, navigate to **MCP Tokens** (`/tokens`) and create a scoped token (e.g., restricted to `development` only).
-2. Build the MCP package:
+1. No Env Guard Web, acesse **MCP Tokens** (`/tokens`) e crie um token com escopo restrito (por exemplo, apenas `development`).
+2. Compile o pacote MCP:
 
 ```bash
 pnpm --filter @env-guard/mcp build
 ```
 
-3. Register the MCP server in your AI client (Cursor, Claude Desktop, or Antigravity):
+3. Registre o servidor MCP no seu cliente de IA (Cursor, Claude Desktop ou Antigravity):
 
 ```json
 {
   "mcpServers": {
     "env-guard": {
       "command": "node",
-      "args": ["/absolute/path/to/env-guard/packages/mcp/dist/index.js"],
+      "args": ["/caminho/absoluto/para/env-guard/packages/mcp/dist/index.js"],
       "env": {
         "ENV_GUARD_API_URL": "http://localhost:3000",
-        "ENV_GUARD_TOKEN": "eg_live_your_scoped_token_here",
-        "ENV_GUARD_WORKSPACE_ROOT": "/absolute/path/to/your/project"
+        "ENV_GUARD_TOKEN": "eg_live_seu_token_com_escopo_aqui",
+        "ENV_GUARD_WORKSPACE_ROOT": "/caminho/absoluto/para/seu/projeto"
       }
     }
   }
 }
 ```
 
-### Available MCP Tools
+### Ferramentas MCP Disponíveis
 
-| Tool | Description |
+| Tool | Descrição |
 | :--- | :--- |
-| `list_projects` | Lists projects accessible to the scoped MCP token. |
-| `list_env_files` | Lists environments and `.env` folder paths configured in a project. |
-| `diff_env_file` | Compares local `.env` keys against Env Guard (added, removed, changed) without leaking secret values by default. |
-| `sync_env_file` | Pulls the latest `.env` from Env Guard, creates a `.env.bak` backup if the file exists, and writes to the exact configured folder path (protected against path traversal). |
-| `push_env_changes` | Pushes new or updated local `.env` variables to Env Guard (requires `write` scope), creating a new version snapshot and audit log entry. |
-| `generate_env_example` | Writes a `.env.example` containing only keys and optional descriptions to the target folder. |
+| `list_projects` | Lista os projetos acessíveis pelo token MCP. |
+| `list_env_files` | Lista os ambientes e caminhos de pastas `.env` configurados no projeto. |
+| `diff_env_file` | Compara as chaves do `.env` local com o Env Guard (faltantes, extras e alteradas) sem expor valores secretos. |
+| `sync_env_file` | Baixa o `.env` mais recente do Env Guard, cria backup atômico `.env.bak` (`0o600`) se já existir e grava na pasta exata configurada (com proteção contra path traversal e symlinks). |
+| `push_env_changes` | Envia variáveis locais novas ou alteradas para o Env Guard (exige escopo `write` + RBAC ativo), gerando nova versão e registro de auditoria. |
+| `generate_env_example` | Grava um arquivo `.env.example` na pasta alvo contendo apenas as chaves e descrições opcionais. |
 
 ---
 
-## Scripts & Quality Gates
+## Scripts e Portões de Qualidade
 
 ```bash
-pnpm lint               # ESLint across all packages
-pnpm format:check       # Prettier verification
-pnpm typecheck          # Strict TypeScript check (including tests)
-pnpm test:unit          # Vitest unit tests (crypto, MCP, web vertical slices)
-pnpm test:integration   # PostgreSQL integration tests (requires Docker postgres)
-pnpm build              # Production build of all packages and web app
+pnpm lint               # ESLint em todos os pacotes
+pnpm format:check       # Verificação de formatação Prettier
+pnpm build              # Build de produção de todos os pacotes e da aplicação web
+pnpm typecheck          # Verificação estrita de TypeScript (incluindo testes)
+pnpm test:unit          # Testes unitários Vitest (crypto, MCP e vertical slices web)
+pnpm test:integration   # Testes de integração PostgreSQL (requer Postgres via Docker)
 ```
 
 ---
 
-## Documentation
+## Documentação
 
-- [Product Specification (Design System, Requirements & BDD User Stories)](./docs/PRODUCT_SPEC.md)
-- [Technical Architecture & Data Model](./docs/ARCHITECTURE.md)
-- [Security Model & Cryptography](./docs/SECURITY.md)
+- [Especificação de Produto (Design System, Requisitos e User Stories BDD)](./docs/PRODUCT_SPEC.md)
+- [Arquitetura Técnica e Modelo de Dados](./docs/ARCHITECTURE.md)
+- [Modelo de Segurança e Criptografia](./docs/SECURITY.md)
 
 ---
 
-## License
+## Licença
 
-Released under the [MIT License](./LICENSE).
+Distribuído sob a [Licença MIT](./LICENSE).

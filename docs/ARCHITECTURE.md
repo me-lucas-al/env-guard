@@ -1,72 +1,72 @@
-# Env Guard — Technical Architecture
+# Env Guard — Arquitetura Técnica
 
-## 1. Monorepo Architecture (`pnpm workspaces`)
+## 1. Arquitetura do Monorepo (`pnpm workspaces`)
 
-Env Guard uses a modular TypeScript monorepo where cryptographic primitives, database persistence, the web application, and the MCP server are cleanly separated with strict unidirectional dependencies.
+O Env Guard utiliza um monorepo TypeScript modular em que as primitivas criptográficas, a persistência em banco de dados, a aplicação web e o servidor MCP ficam isolados com dependências unidirecionais claras.
 
 ```text
 apps/web  ──► packages/db     ──► PostgreSQL 16
           └──► packages/crypto
-packages/mcp ─► packages/crypto (env parser only)
-             └─► HTTP API (apps/web /api/mcp/*)
+packages/mcp ─► packages/crypto (apenas parser/diff de .env)
+             └─► API HTTP (apps/web /api/mcp/*)
 ```
 
-| Package | Responsibility |
+| Pacote | Responsabilidade |
 | :--- | :--- |
-| `@env-guard/crypto` | Zero-DB pure cryptographic & `.env` parsing library: `Argon2PasswordHasher`, `HkdfAesGcmCipher`, `Sha256TokenGenerator`, `EnvDocumentParser`. |
-| `@env-guard/db` | Drizzle ORM PostgreSQL schema, connection pool, migrations, seed utilities, and real PostgreSQL integration tests. |
-| `@env-guard/mcp` | Standalone stdio Model Context Protocol server (`@modelcontextprotocol/sdk`) with workspace path guard, `.env.bak` backups, diff, sync, push, and `.env.example` generation. |
-| `@env-guard/web` | Next.js App Router full-stack web app structured by Vertical Slices with DI composition root, `AppError` mapping, and `shadcn/ui` Carbon/Amber UI. |
+| `@env-guard/crypto` | Biblioteca pura de criptografia e parsing `.env` sem dependência de banco: `Argon2PasswordHasher`, `HkdfAesGcmCipher`, `Sha256TokenGenerator`, `parseEnvContent` e `computeEnvDiff`. |
+| `@env-guard/db` | Schema PostgreSQL no Drizzle ORM, pool de conexões, migrations e testes de integração contra PostgreSQL real. |
+| `@env-guard/mcp` | Servidor Model Context Protocol standalone via stdio (`@modelcontextprotocol/sdk`) com guarda de path/symlink, backups atômicos `.env.bak` (`0o600`), `diff`, `sync`, `push` e geração de `.env.example`. |
+| `@env-guard/web` | Aplicação full-stack Next.js App Router estruturada em Vertical Slices com Composition Root via DI, mapeamento `AppError` e interface `shadcn/ui` Carbono + Amber/Gold. |
 
 ---
 
-## 2. Backend Pattern — Vertical Slice + DIP / DI
+## 2. Padrão de Backend — Vertical Slice + DIP / DI
 
-Inside `apps/web/src`, business capabilities are grouped into **Vertical Slices** under `src/slices/`:
+Dentro de `apps/web/src`, as capacidades de negócio são organizadas em **Vertical Slices** sob `src/slices/`:
 
 ```text
 apps/web/src/
 ├── shared/
-│   ├── errors/          # AppError hierarchy + mapErrorToHttpResponse
-│   ├── security/        # Session/unlock cookie helpers + RateLimiter interface
-│   ├── http/            # Request parsing & Zod validation helpers
-│   └── container/       # Composition Root wiring repositories -> services
+│   ├── errors/          # Hierarquia AppError + mapErrorToHttpResponse
+│   ├── security/        # Helpers de cookie de sessão/unlock + interface RateLimiter
+│   ├── http/            # Parse JSON com Zod + validação estrita de parâmetros UUID
+│   └── container/       # Composition Root conectando repositórios e serviços via DI
 ├── slices/
-│   ├── auth/            # User registration, Argon2id login, session verification
-│   ├── team/            # Global roles & per-project/environment RBAC membership
-│   ├── projects/        # Project CRUD, environments, unlock/lock session lifecycle
-│   ├── env-files/       # Folder/file management, encrypted variables, import/export, snapshots/rollback
-│   ├── search/          # Global key-name search (never decrypts values)
-│   ├── mcp-tokens/      # Scoped token issuance, revocation & Bearer verification
-│   └── audit/           # Immutable audit log recording and filtered querying
+│   ├── auth/            # Registro, login Argon2id (com hash dummy anti-enumeração) e sessões
+│   ├── team/            # Perfis globais e membros RBAC por projeto e ambiente
+│   ├── projects/        # CRUD de projetos, ambientes e ciclo de sessão de unlock/lock
+│   ├── env-files/       # Gestão de pastas/arquivos, variáveis cifradas, import/export, snapshots/rollback e sync MCP
+│   ├── search/          # Busca global por nome de chave (nunca decifra valores)
+│   ├── mcp-tokens/      # Emissão, revogação e verificação live (Bearer + RBAC atual) de tokens MCP
+│   └── audit/           # Registro imutável e consulta filtrada de audit_logs
 └── app/
-    └── api/             # Thin Next.js Route Handlers (validate -> call slice -> mapError)
+    └── api/             # Route Handlers finos (validam entrada -> chamam slice -> mapError)
 ```
 
-### Dependency Inversion & Clean Code Guarantees
-- Every slice defines its own repository interface (e.g., `ProjectRepository`, `EnvFileRepository`).
-- Services receive only interfaces (`PasswordHasher`, `EnvelopeCipher`, `RateLimiter`, repositories) through their constructor, enabling fast unit testing with in-memory fakes.
-- Concrete Drizzle repositories and crypto implementations are assembled exclusively inside `src/shared/container/`.
-- All source files respect strict TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`), Zod input validation, early returns (Bouncer Pattern), zero comments, and a strict 100-line ceiling per file.
+### Inversão de Dependência e Garantias de Clean Code
+- Cada slice define suas próprias interfaces de repositório (ex.: `ProjectRepository`, `EnvFileRepository`, `EnvVariablesRepository`).
+- Os serviços recebem apenas abstrações (`PasswordHasher`, `EnvelopeCipher`, `RateLimiter`, repositórios) via construtor, viabilizando testes unitários rápidos com fakes em memória.
+- As implementações concretas Drizzle e de criptografia são instanciadas exclusivamente dentro de `src/shared/container/`.
+- Todos os arquivos-fonte respeitam TypeScript estrito (`strict: true`, `noUncheckedIndexedAccess: true`), validação Zod, retornos antecipados (*Bouncer Pattern*), zero comentários em código e teto estrito de 100 linhas por arquivo.
 
 ---
 
-## 3. Database Schema (PostgreSQL + Drizzle ORM)
+## 3. Modelo de Dados (PostgreSQL + Drizzle ORM)
 
 ```mermaid
 erDiagram
-    users ||--o{ sessions : authenticates
-    users ||--o{ project_members : joins
-    users ||--o{ project_unlock_sessions : unlocks
-    users ||--o{ mcp_tokens : creates
-    users ||--o{ audit_logs : triggers
-    projects ||--o{ project_members : assigns
-    projects ||--o{ environments : contains
-    projects ||--o{ project_unlock_sessions : protects
-    projects ||--o{ mcp_tokens : scopes
-    environments ||--o{ env_files : stores
-    env_files ||--o{ env_variables : defines
-    env_files ||--o{ env_file_versions : versions
+    users ||--o{ sessions : autentica
+    users ||--o{ project_members : participa
+    users ||--o{ project_unlock_sessions : desbloqueia
+    users ||--o{ mcp_tokens : cria
+    users ||--o{ audit_logs : executa
+    projects ||--o{ project_members : atribui
+    projects ||--o{ environments : contem
+    projects ||--o{ project_unlock_sessions : protege
+    projects ||--o{ mcp_tokens : escopa
+    environments ||--o{ env_files : organiza
+    env_files ||--o{ env_variables : define
+    env_files ||--o{ env_file_versions : versiona
 
     users {
         uuid id PK
@@ -167,28 +167,28 @@ erDiagram
 
 ---
 
-## 4. Error Handling Contract (`AppError`)
+## 4. Contrato de Tratamento de Erros (`AppError`)
 
-Every domain failure throws a typed subclass of `AppError`, translated centrally by `mapErrorToHttpResponse`:
+Toda falha de domínio lança uma subclasse tipada de `AppError`, traduzida de forma centralizada por `mapErrorToHttpResponse`:
 
-| Error Class | HTTP Status | Code | Typical Trigger |
-| :--- | :--- | :--- | :--- |
-| `ValidationError` | `400` | `VALIDATION_ERROR` | Zod schema failure, invalid `.env` key or folder path |
-| `UnauthorizedError` | `401` | `UNAUTHORIZED` | Missing/expired session, wrong password, invalid/revoked MCP token |
-| `ForbiddenError` | `403` | `FORBIDDEN` | Insufficient RBAC role or environment scope |
-| `NotFoundError` | `404` | `NOT_FOUND` | Unknown project, `.env` file, or version |
-| `ConflictError` | `409` | `CONFLICT` | Duplicate email, project slug, or `.env` file path |
-| `ProjectLockedError` | `423` | `PROJECT_LOCKED` | Project unlock session missing or expired |
-| `RateLimitedError` | `429` | `RATE_LIMITED` | Too many failed login or unlock attempts |
+| Classe de Erro | Status HTTP | Código | Cenário Típico |
+| :--- | :---: | :--- | :--- |
+| `ValidationError` | `400` | `VALIDATION_ERROR` | Falha de schema Zod, chave `.env`, UUID ou caminho de pasta inválido |
+| `UnauthorizedError` | `401` | `UNAUTHORIZED` | Sessão ausente/expirada, senha incorreta ou token MCP inválido/revogado |
+| `ForbiddenError` | `403` | `FORBIDDEN` | Perfil RBAC ou escopo de ambiente insuficiente |
+| `NotFoundError` | `404` | `NOT_FOUND` | Projeto, arquivo `.env` ou versão inexistente |
+| `ConflictError` | `409` | `CONFLICT` | E-mail, slug de projeto ou caminho de arquivo `.env` duplicado |
+| `ProjectLockedError` | `423` | `PROJECT_LOCKED` | Sessão de desbloqueio do projeto ausente ou expirada |
+| `RateLimitedError` | `429` | `RATE_LIMITED` | Excesso de tentativas inválidas de login ou desbloqueio |
 
 ---
 
-## 5. REST & MCP API Surface
+## 5. Superfície de APIs REST e MCP
 
-### Web API Routes (Session Cookie)
+### Rotas Web (Cookie `HttpOnly` de Sessão)
 - `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
 - `GET/POST /api/projects`, `GET/PATCH/DELETE /api/projects/[slug]`
-- `POST /api/projects/[slug]/unlock`, `POST /api/projects/[slug]/lock`, `GET /api/projects/[slug]/unlock-status`
+- `POST /api/projects/[slug]/unlock`, `GET /api/projects/[slug]/unlock`, `POST /api/projects/[slug]/lock`
 - `GET/POST /api/projects/[slug]/env-files`
 - `GET/PUT/DELETE /api/projects/[slug]/env-files/[fileId]`
 - `POST /api/projects/[slug]/env-files/[fileId]/import`, `GET /api/projects/[slug]/env-files/[fileId]/export`
@@ -196,9 +196,9 @@ Every domain failure throws a typed subclass of `AppError`, translated centrally
 - `GET /api/search?q=KEY`
 - `GET/POST /api/tokens`, `DELETE /api/tokens/[tokenId]`
 - `GET /api/audit`
-- `GET /api/team/users`, `GET/POST/DELETE /api/projects/[slug]/members`
+- `GET/PATCH /api/team/users`, `GET/POST/DELETE /api/projects/[slug]/members`
 
-### MCP API Routes (`Authorization: Bearer eg_live_...`)
+### Rotas MCP (`Authorization: Bearer eg_live_...`)
 - `GET /api/mcp/projects`
 - `GET /api/mcp/env-files?projectSlug=...&environment=...`
 - `GET /api/mcp/sync?projectSlug=...&environment=...&folderPath=...&fileName=...`

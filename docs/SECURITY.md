@@ -1,82 +1,82 @@
-# Env Guard — Security Model & Cryptography
+# Env Guard — Modelo de Segurança e Criptografia
 
-## 1. Password Hashing (Argon2id)
+## 1. Hashing de Senhas (Argon2id)
 
-All user passwords are hashed using **Argon2id** (`argon2` native binding) following OWASP Password Storage recommendations:
+Todas as senhas de usuário são armazenadas com hash **Argon2id** (binding nativo `argon2`) seguindo as recomendações da OWASP:
 
-| Parameter | Value | Purpose |
+| Parâmetro | Valor | Finalidade |
 | :--- | :--- | :--- |
-| Variant | `argon2id` | Hybrid resistance against GPU/ASIC and side-channel attacks |
-| `memoryCost` | `65536` (64 MiB) | Memory-hard defense against parallel cracking |
-| `timeCost` | `3` iterations | Balanced verification latency (~150-300 ms) |
-| `parallelism` | `4` lanes | Standard multi-lane Argon2id mixing |
-| Salt | Automatic 16-byte CSPRNG per hash | Prevents rainbow tables and identical hash correlation |
+| Variante | `argon2id` | Resistência híbrida contra ataques por GPU/ASIC e canais laterais |
+| `memoryCost` | `65536` (64 MiB) | Defesa *memory-hard* contra quebra paralela |
+| `timeCost` | `3` iterações | Latência equilibrada de verificação (~150–300 ms) |
+| `parallelism` | `4` lanes | Mistura multi-lane padrão do Argon2id |
+| Salt | 16 bytes CSPRNG automáticos por hash | Impede rainbow tables e correlação de hashes iguais |
 
-No plaintext password is ever logged, cached, or stored in session cookies.
+Nenhuma senha em texto claro é registrada em log, mantida em cache ou salva em cookies. No login, quando um e-mail não existe, o servidor ainda executa a verificação Argon2id contra um hash dummy pré-computado para evitar enumeração de contas por tempo de resposta.
 
 ---
 
-## 2. Envelope Encryption at Rest (HKDF-SHA256 + AES-256-GCM)
+## 2. Envelope Encryption em Repouso (HKDF-SHA256 + AES-256-GCM)
 
-Secret values and historical snapshots are never stored in plaintext in PostgreSQL.
+Valores de secrets e snapshots históricos nunca são gravados em texto claro no PostgreSQL.
 
-1. **Master Key:** Loaded from `ENV_GUARD_MASTER_KEY` (32-byte / 64-hex-character secret managed outside the database).
-2. **Per-Project Subkey Derivation:** For every project `projectId`, a unique 256-bit AES key is derived deterministically using **HKDF-SHA256**:
+1. **Chave Mestra (`ENV_GUARD_MASTER_KEY`):** Carregada obrigatoriamente por variável de ambiente (64 caracteres hexadecimais / 32 bytes), mantida fora do banco de dados e sem fallback padrão.
+2. **Derivação de Subchave por Projeto:** Para cada `projectId`, uma chave AES de 256 bits exclusiva é derivada via **HKDF-SHA256**:
    - `ikm`: `ENV_GUARD_MASTER_KEY`
-   - `salt`: static domain separator `env-guard-hkdf-v1`
+   - `salt`: separador de domínio `env-guard-hkdf-v1`
    - `info`: `env-guard:project:<projectId>`
-   - `length`: `32` bytes
-3. **Per-Secret Authenticated Encryption:** Every individual secret value and version snapshot is encrypted using **AES-256-GCM** with:
-   - A fresh 96-bit (12-byte) random IV from `crypto.randomBytes(12)`
-   - Additional Authenticated Data (`AAD`) bound to `<projectId>:<envFileId>:<key>` (prevents ciphertext swapping between keys or projects)
-   - A 128-bit authentication tag (`authTag`) stored alongside `iv` and `encryptedValue`
+   - `length`: `32` bytes (zerada em memória em bloco `finally` imediatamente após uso)
+3. **Cifragem Autenticada por Secret:** Cada valor de variável e cada snapshot de versão é cifrado com **AES-256-GCM** (`authTagLength: 16`):
+   - IV aleatório de 96 bits (12 bytes) gerado com `crypto.randomBytes(12)`
+   - *Additional Authenticated Data* (`AAD`) vinculado a `<projectId>:<context>` (impede troca de ciphertext entre chaves ou projetos)
+   - Tag de autenticação obrigatória de 128 bits (`authTag`, 16 bytes validados explicitamente na decifragem para bloquear ataques de tag truncada)
 
-If any bit of the ciphertext, IV, authTag, key name, or project ID is altered, decryption fails immediately with an authentication error.
-
----
-
-## 3. Project Unlock Gate Lifecycle
-
-Opening a project to view, copy, export, import, edit, or rollback secrets requires passing the **Project Unlock Gate**:
-
-1. User submits their account password to `POST /api/projects/:slug/unlock`.
-2. Rate limiter checks failed attempts (max 5 failures per 5-minute window per user/project).
-3. Password is verified with **Argon2id** against `users.password_hash`.
-4. Server generates a 256-bit random unlock token, stores its **SHA-256** hash in `project_unlock_sessions` with `expiresAt = now + 10 minutes`, and sets an `HttpOnly`, `SameSite=Lax`, `Secure` (enabled in production/HTTPS) cookie (`eg_unlock_<projectId>`). Session cookies (`eg_session`) use the same `HttpOnly`, `SameSite=Lax`, `Secure` attributes.
-5. Every secret endpoint validates that the cookie hash exists in `project_unlock_sessions` and has not expired; otherwise returns `HTTP 423 ProjectLockedError`.
-6. Clicking `Lock now` deletes the database record and clears the cookie immediately.
+Qualquer adulteração no ciphertext, IV, tag de autenticação, nome da chave ou ID do projeto faz a decifragem falhar imediatamente.
 
 ---
 
-## 4. RBAC Permission Matrix
+## 3. Ciclo de Vida do Unlock Gate por Projeto
 
-| Capability | ADMIN | DEVELOPER | VIEWER |
+Abrir um projeto para visualizar, copiar, exportar, importar, editar ou fazer rollback de secrets exige passar pelo **Project Unlock Gate**:
+
+1. O usuário envia a senha da conta para `POST /api/projects/:slug/unlock`.
+2. O *rate limiter* verifica tentativas inválidas (máximo de 5 falhas em janela de 5 minutos por usuário/projeto).
+3. A senha é verificada via **Argon2id** contra `users.password_hash`.
+4. O servidor gera um token aleatório de 256 bits, armazena seu hash **SHA-256** em `project_unlock_sessions` com `expiresAt = now + 10 minutos` e envia um cookie `HttpOnly`, `SameSite=Lax`, `Secure` (habilitado em produção/HTTPS) chamado `eg_unlock_<projectId>`. Os cookies de sessão (`eg_session`) utilizam os mesmos atributos `HttpOnly`, `SameSite=Lax`, `Secure`.
+5. Todo endpoint de secrets valida primeiro o RBAC (`403 Forbidden`) e em seguida se o hash do cookie existe e está vigente em `project_unlock_sessions` (caso contrário retorna `HTTP 423 ProjectLockedError`).
+6. Clicar em `Lock now` (ou efetuar logout) revoga imediatamente os registros no PostgreSQL e limpa o cookie.
+
+---
+
+## 4. Matriz de Permissões RBAC
+
+| Capacidade | ADMIN | DEVELOPER | VIEWER |
 | :--- | :---: | :---: | :---: |
-| Manage users & global roles | Yes | No | No |
-| Create / delete projects | Yes | Create own | No |
-| Manage project members & environment scopes | Yes | No | No |
-| Unlock & read `.env` in allowed environments | Yes | Yes | Yes |
-| Edit, import & rollback `.env` in allowed environments | Yes | Yes | No |
-| Create read-only MCP token (allowed environments) | Yes | Yes | Yes |
-| Create read+write MCP token (allowed environments) | Yes | Yes | No |
-| View full audit log across all projects | Yes | Assigned projects only | Assigned projects only |
+| Gerenciar usuários e perfis globais | Sim | Não | Não |
+| Criar / excluir projetos | Sim | Criar próprios | Não |
+| Gerenciar membros e escopos de ambiente | Sim | Não | Não |
+| Desbloquear e ler `.env` nos ambientes permitidos | Sim | Sim | Sim |
+| Editar, importar e fazer rollback nos ambientes permitidos | Sim | Sim | Não |
+| Criar token MCP somente leitura (ambientes permitidos) | Sim | Sim | Sim |
+| Criar token MCP leitura + escrita (ambientes permitidos) | Sim | Sim | Não |
+| Consultar auditoria completa de todos os projetos | Sim | Apenas projetos atribuídos | Apenas projetos atribuídos |
 
-Environment restrictions (`allowedEnvironments`: e.g., `["development", "staging"]`) are enforced server-side on both Web and MCP endpoints.
-
----
-
-## 5. MCP Token & Local Filesystem Security
-
-- **Token Format:** `eg_live_<64 hex chars>` (256 bits of CSPRNG entropy).
-- **Storage:** Only `tokenPrefix` (first 14 chars) and `SHA-256(token)` are persisted. Verification uses constant-time comparison.
-- **Scoping:** Every token is locked to a single `projectId`, explicit `allowedEnvironments`, and explicit `scopes` (`read`, `write`).
-- **Path Traversal Protection (`path-guard`):** Before reading or writing any `.env` file locally, `packages/mcp` resolves the target path against `ENV_GUARD_WORKSPACE_ROOT`, rejects absolute paths, rejects `..` escapes, and verifies the resolved real path remains strictly inside the workspace root.
-- **Safe Backups:** Before overwriting an existing local `.env`, `sync_env_file` writes `<file>.bak` atomically so local overrides are never lost silently.
+Restrições por ambiente (`allowedEnvironments`, ex.: `["development", "staging"]`) são aplicadas no servidor em todas as rotas Web e MCP.
 
 ---
 
-## 6. UI Privacy & Operational Hardening
+## 5. Segurança de Tokens MCP e Sistema de Arquivos Local
 
-- Secret values render masked (`••••••••••••`) by default and automatically re-mask 15 seconds after being revealed.
-- Global search (`GET /api/search`) queries only plaintext key names (`env_variables.key`) filtered by user permissions and never invokes decryption.
-- Error responses use structured `AppError` payloads and never echo secrets, password hashes, or master keys.
+- **Formato do Token:** `eg_live_<64 hex chars>` (256 bits de entropia CSPRNG).
+- **Armazenamento:** Apenas `tokenPrefix` (primeiros 14 caracteres) e `SHA-256(token)` são persistidos. A verificação usa comparação em tempo constante (`crypto.timingSafeEqual`) com validação estrita de 64 caracteres hexadecimais.
+- **Revalidação Live de RBAC:** Em cada uso do token MCP, o servidor recalcula a interseção entre o escopo do token e o perfil/ambientes atuais do dono do token no projeto. Se o usuário for rebaixado para `VIEWER` ou perder acesso a `production`, o token tem a permissão reduzida imediatamente (`HTTP 403`).
+- **Proteção contra Path Traversal e Symlinks (`path-guard`):** Antes de ler ou gravar qualquer arquivo `.env` local, `@env-guard/mcp` resolve o caminho contra `ENV_GUARD_WORKSPACE_ROOT`, rejeita caminhos absolutos, segmentos `..` e arquivos não-`.env`, valida via `fs.realpath` que o ancestral real permanece estritamente dentro do workspace e rejeita alvos symlinks via `lstat`.
+- **Backups Atômicos e Permissões `0o600`:** Antes de sobrescrever um `.env` existente, `sync_env_file` grava `<file>.bak` e o novo `.env` atomicamente (via arquivo temporário criado com `flag: "wx"`, `mode: 0o600`, `chmod(0o600)` e `rename`, com remoção do temporário em caso de erro).
+
+---
+
+## 6. Privacidade na Interface e Hardening Operacional
+
+- Os valores dos secrets aparecem mascarados (`••••••••••••`) por padrão e voltam automaticamente ao estado oculto 15 segundos após revelação.
+- A busca global (`GET /api/search`) filtra `(projectId, allowedEnvironments)` diretamente no SQL com escape de wildcards `LIKE` (`%`, `_`, `\`), consultando apenas nomes de chaves (`env_variables.key`) sem nunca decifrar valores.
+- As respostas de erro utilizam payloads estruturados `AppError` e nunca expõem secrets, hashes de senha ou a chave mestra.
