@@ -1,0 +1,84 @@
+import { ConflictError, ForbiddenError } from "@/shared/errors/app-error";
+import type { AuditRepository } from "@/slices/audit/audit.repository";
+import type { AuthUser } from "@/slices/auth/auth.repository";
+import type { ProjectAccessService } from "./project-access.service";
+import type { ProjectEntity, ProjectRepository, ProjectSummary } from "./projects.repository";
+import type { CreateProjectInput, UpdateProjectInput } from "./projects.schema";
+
+export class ProjectsService {
+  constructor(
+    private readonly projectRepository: ProjectRepository,
+    private readonly accessService: ProjectAccessService,
+    private readonly auditRepository: AuditRepository
+  ) {}
+
+  async listProjects(actor: AuthUser): Promise<ProjectSummary[]> {
+    return this.projectRepository.listProjectsForUser(actor.id, actor.globalRole === "ADMIN");
+  }
+
+  async createProject(actor: AuthUser, input: CreateProjectInput): Promise<ProjectEntity> {
+    if (actor.globalRole === "VIEWER") {
+      throw new ForbiddenError("Viewers cannot create projects");
+    }
+
+    const existing = await this.projectRepository.findBySlug(input.slug);
+    if (existing) {
+      throw new ConflictError(`Project slug '${input.slug}' already exists`);
+    }
+
+    const created = await this.projectRepository.createProjectWithDefaults({
+      name: input.name,
+      slug: input.slug,
+      description: input.description ?? "",
+      ownerId: actor.id
+    });
+
+    await this.auditRepository.recordEvent({
+      actorUserId: actor.id,
+      projectId: created.id,
+      source: "WEB",
+      action: "PROJECT_CREATED",
+      metadata: { slug: created.slug }
+    });
+
+    return created;
+  }
+
+  async updateProject(
+    actor: AuthUser,
+    slug: string,
+    input: UpdateProjectInput
+  ): Promise<ProjectEntity> {
+    const access = await this.accessService.requireProjectAccess(actor, slug);
+    if (access.role !== "ADMIN") {
+      throw new ForbiddenError("Only project admins can update project settings");
+    }
+    const updated = await this.projectRepository.updateProject(access.project.id, input);
+    if (!updated) {
+      throw new ForbiddenError("Unable to update project");
+    }
+    await this.auditRepository.recordEvent({
+      actorUserId: actor.id,
+      projectId: access.project.id,
+      source: "WEB",
+      action: "PROJECT_UPDATED",
+      metadata: { slug }
+    });
+    return updated;
+  }
+
+  async deleteProject(actor: AuthUser, slug: string): Promise<void> {
+    const access = await this.accessService.requireProjectAccess(actor, slug);
+    if (access.role !== "ADMIN") {
+      throw new ForbiddenError("Only project admins can delete a project");
+    }
+    await this.auditRepository.recordEvent({
+      actorUserId: actor.id,
+      projectId: access.project.id,
+      source: "WEB",
+      action: "PROJECT_DELETED",
+      metadata: { slug }
+    });
+    await this.projectRepository.deleteProject(access.project.id);
+  }
+}
