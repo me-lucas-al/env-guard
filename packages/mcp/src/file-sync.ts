@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { EnvDiffSummary, EnvEntry } from "@env-guard/crypto";
 import {
@@ -27,9 +27,14 @@ async function readTextIfExists(filePath: string): Promise<string | null> {
 async function writeFileAtomically(filePath: string, content: string, mode: number): Promise<void> {
   const suffix = randomBytes(6).toString("hex");
   const tempPath = `${filePath}.${suffix}.tmp`;
-  await writeFile(tempPath, content, { encoding: "utf8", mode });
-  await chmod(tempPath, mode);
-  await rename(tempPath, filePath);
+  try {
+    await writeFile(tempPath, content, { encoding: "utf8", mode, flag: "wx" });
+    await chmod(tempPath, mode);
+    await rename(tempPath, filePath);
+  } catch (error) {
+    await unlink(tempPath).catch(() => {});
+    throw error;
+  }
 }
 
 export class LocalEnvSyncService implements EnvSyncService {

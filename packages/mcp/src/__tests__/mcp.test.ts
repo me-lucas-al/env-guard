@@ -1,9 +1,9 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { LocalEnvSyncService } from "../file-sync.js";
-import { resolveSafeEnvPath } from "../path-guard.js";
+import { assertSafeRealPath, resolveSafeEnvPath } from "../path-guard.js";
 
 const tempDirs: string[] = [];
 
@@ -13,20 +13,29 @@ afterEach(async () => {
   }
 });
 
-describe("resolveSafeEnvPath", () => {
-  it("allows valid nested folders and .env file names", () => {
-    const root = path.resolve("/workspace/demo");
-    const resolved = resolveSafeEnvPath(root, "apps/web", ".env.local");
-
-    expect(resolved).toBe(path.join(root, "apps", "web", ".env.local"));
-  });
-
-  it("blocks path traversal and non-.env file names", () => {
+describe("path-guard", () => {
+  it("allows valid nested folders and blocks lexical traversal", () => {
     const root = path.resolve("/workspace/demo");
 
+    expect(resolveSafeEnvPath(root, "apps/web", ".env.local")).toBe(
+      path.join(root, "apps", "web", ".env.local")
+    );
     expect(() => resolveSafeEnvPath(root, "../../etc", ".env")).toThrow();
     expect(() => resolveSafeEnvPath(root, "/etc", ".env")).toThrow();
     expect(() => resolveSafeEnvPath(root, "apps/web", "secrets.txt")).toThrow();
+  });
+
+  it("rejects directory symlink escaping workspace root", async () => {
+    const workspace = await mkdtemp(path.join(os.tmpdir(), "env-guard-ws-"));
+    const outside = await mkdtemp(path.join(os.tmpdir(), "env-guard-out-"));
+    tempDirs.push(workspace, outside);
+
+    const escapedDir = path.join(workspace, "linked-app");
+    const linkType = process.platform === "win32" ? "junction" : "dir";
+    await symlink(outside, escapedDir, linkType);
+
+    const target = resolveSafeEnvPath(workspace, "linked-app", ".env");
+    await expect(assertSafeRealPath(workspace, target)).rejects.toThrow("Symlink escape");
   });
 });
 
