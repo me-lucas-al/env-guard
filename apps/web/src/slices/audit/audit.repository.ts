@@ -22,6 +22,8 @@ export interface AuditLogView {
 
 export interface AuditFilter {
   projectIds?: string[];
+  projectSlug?: string;
+  actorQuery?: string;
   source?: AuditSource;
   action?: string;
   limit?: number;
