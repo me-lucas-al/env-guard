@@ -1,0 +1,82 @@
+"use client";
+
+import { Check, Copy, Eye, EyeOff, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useSecretRevealCopy } from "@/hooks/use-secret-reveal-copy";
+import type { EnvVariableDto } from "@/types/api";
+
+interface EnvVariableRowProps {
+  variable: EnvVariableDto;
+  canWrite: boolean;
+  onUpdate: (next: EnvVariableDto) => void;
+  onRemove: () => void;
+}
+
+export function EnvVariableRow({ variable, canWrite, onUpdate, onRemove }: EnvVariableRowProps) {
+  const { revealed, copied, toggleReveal, copySecretValue } = useSecretRevealCopy(variable.value);
+
+  return (
+    <tr className="border-b last:border-0">
+      <td className="p-2">
+        <Input
+          value={variable.key}
+          disabled={!canWrite}
+          className="font-mono text-xs text-[var(--accent-primary)]"
+          placeholder="VARIABLE_KEY"
+          onChange={(e) => onUpdate({ ...variable, key: e.target.value })}
+        />
+      </td>
+      <td className="p-2">
+        <Input
+          type={revealed ? "text" : "password"}
+          value={variable.value}
+          disabled={!canWrite}
+          className="font-mono text-xs"
+          placeholder="secret_value"
+          onChange={(e) => onUpdate({ ...variable, value: e.target.value })}
+        />
+      </td>
+      <td className="p-2">
+        <Input
+          value={variable.description}
+          disabled={!canWrite}
+          className="text-xs"
+          placeholder="Optional note"
+          onChange={(e) => onUpdate({ ...variable, description: e.target.value })}
+        />
+      </td>
+      <td className="p-2">
+        <div className="flex items-center justify-end gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={toggleReveal}
+            title={revealed ? "Hide value" : "Reveal for 15s"}
+          >
+            {revealed ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={copySecretValue}
+            title="Copy value"
+          >
+            {copied ? (
+              <Check className="h-3.5 w-3.5 text-emerald-400" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" />
+            )}
+          </Button>
+          {canWrite && (
+            <Button type="button" variant="ghost" size="icon" onClick={onRemove} title="Remove">
+              <Trash2 className="h-3.5 w-3.5 text-rose-400" />
+            </Button>
+          )}
+        </div>
+      </td>
+    </tr>
+  );
+}

@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #0b0b0a;
+  --bg-surface: #131210;
+  --bg-subtle: #1b1917;
+  --border-hairline: #292524;
+  --accent-primary: #f59e0b;
+  --accent-hover: #d97706;
+  --accent-muted: rgba(245, 158, 11, 0.12);
+  --text-primary: #f5f5f4;
+  --text-secondary: #a8a29e;
+  --text-muted: #78716c;
+  --status-dev: #38bdf8;
+  --status-staging: #f59e0b;
+  --status-prod: #f43f5e;
+  --status-verified: #10b981;
+  --status-danger: #ef4444;
+}
+
+html.light {
+  --bg-canvas: #faf9f6;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f5f5f4;
+  --border-hairline: #e7e5e4;
+  --accent-primary: #d97706;
+  --accent-hover: #b45309;
+  --accent-muted: rgba(217, 119, 6, 0.1);
+  --text-primary: #1c1917;
+  --text-secondary: #57534e;
+  --text-muted: #a8a29e;
+  --status-dev: #0284c7;
+  --status-staging: #d97706;
+  --status-prod: #e11d48;
+  --status-verified: #059669;
+  --status-danger: #dc2626;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+* {
+  border-color: var(--border-hairline);
+}

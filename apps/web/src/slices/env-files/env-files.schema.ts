@@ -1,0 +1,62 @@
+import { z } from "zod";
+import { environmentTypeSchema } from "@/slices/team/team.schema";
+
+const SAFE_FOLDER_REGEX = /^(?:\.|[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)$/;
+const SAFE_FILE_REGEX = /^\.env(\.[A-Za-z0-9_-]+)*$/;
+const ENV_KEY_REGEX = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+function isNormalizedRelativeFolder(value: string): boolean {
+  if (!SAFE_FOLDER_REGEX.test(value)) {
+    return false;
+  }
+  if (value === ".") {
+    return true;
+  }
+  return value.split("/").every((segment) => segment !== "." && segment !== "..");
+}
+
+export const folderPathSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(160)
+  .refine(isNormalizedRelativeFolder, {
+    message: "Folder path must be a normalized relative path without '.' or '..' segments"
+  });
+
+export const envFileNameSchema = z
+  .string()
+  .trim()
+  .regex(SAFE_FILE_REGEX, "File name must start with .env (e.g. .env, .env.local)");
+
+export const createEnvFileSchema = z.object({
+  environment: environmentTypeSchema,
+  folderPath: folderPathSchema.default("."),
+  fileName: envFileNameSchema.default(".env")
+});
+
+export const envVariableInputSchema = z.object({
+  key: z.string().trim().regex(ENV_KEY_REGEX, "Invalid environment variable key"),
+  value: z.string(),
+  description: z.string().trim().max(240).optional().default("")
+});
+
+export const saveEnvVariablesSchema = z.object({
+  variables: z.array(envVariableInputSchema)
+});
+
+export const importRawEnvSchema = z.object({
+  rawContent: z.string().max(200_000)
+});
+
+export const rollbackVersionSchema = z.object({
+  versionNumber: z.number().int().positive()
+});
+
+export const mcpPushSchema = z.object({
+  projectSlug: z.string().min(1),
+  environment: environmentTypeSchema,
+  folderPath: folderPathSchema.default("."),
+  fileName: envFileNameSchema.default(".env"),
+  variables: z.array(envVariableInputSchema)
+});

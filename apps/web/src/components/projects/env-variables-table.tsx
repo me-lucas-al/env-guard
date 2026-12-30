@@ -1,0 +1,57 @@
+"use client";
+
+import { Plus } from "lucide-react";
+import { EnvVariableRow } from "@/components/projects/env-variable-row";
+import { Button } from "@/components/ui/button";
+import type { EnvVariableDto } from "@/types/api";
+
+interface EnvVariablesTableProps {
+  variables: EnvVariableDto[];
+  canWrite: boolean;
+  onChangeVariables: (next: EnvVariableDto[]) => void;
+}
+
+export function EnvVariablesTable({
+  variables,
+  canWrite,
+  onChangeVariables
+}: EnvVariablesTableProps) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-xs">
+        <thead>
+          <tr className="border-b text-[var(--text-muted)]">
+            <th className="p-2 font-medium">KEY</th>
+            <th className="p-2 font-medium">VALUE (AES-256-GCM)</th>
+            <th className="p-2 font-medium">DESCRIPTION</th>
+            <th className="p-2 text-right font-medium">ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+          {variables.map((variable, index) => (
+            <EnvVariableRow
+              key={index}
+              variable={variable}
+              canWrite={canWrite}
+              onUpdate={(next) =>
+                onChangeVariables(variables.map((item, idx) => (idx === index ? next : item)))
+              }
+              onRemove={() => onChangeVariables(variables.filter((_, idx) => idx !== index))}
+            />
+          ))}
+        </tbody>
+      </table>
+      {canWrite && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mt-3"
+          onClick={() => onChangeVariables([...variables, { key: "", value: "", description: "" }])}
+        >
+          <Plus className="h-3.5 w-3.5" />
+          Add variable
+        </Button>
+      )}
+    </div>
+  );
+}
