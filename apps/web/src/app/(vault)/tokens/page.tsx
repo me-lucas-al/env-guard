@@ -69,8 +69,8 @@ export default function TokensPage() {
       />
 
       {freshToken && (
-        <Card className="border-amber-500/40 bg-amber-500/5 p-4">
-          <p className="mb-2 text-xs font-semibold text-amber-400">
+        <Card className="border-[var(--badge-amber-border)] bg-[var(--badge-amber-bg)] p-4">
+          <p className="mb-2 text-xs font-semibold text-[var(--badge-amber-text)]">
             Copie este token agora — ele não será exibido novamente:
           </p>
           <div className="flex items-center gap-2">

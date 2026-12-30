@@ -79,7 +79,9 @@ export function CreateProjectForm({ onProjectCreated }: CreateProjectFormProps) 
           {saving ? "Criando..." : "Criar cofre"}
         </Button>
       </form>
-      {errorMessage && <p className="mt-2 text-xs text-rose-400">{errorMessage}</p>}
+      {errorMessage && (
+        <p className="mt-2 text-xs font-medium text-[var(--notice-error-text)]">{errorMessage}</p>
+      )}
     </Card>
   );
 }

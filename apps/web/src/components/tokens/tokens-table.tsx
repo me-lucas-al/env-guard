@@ -4,6 +4,7 @@ import { Ban } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { formatEnvironmentLabel } from "@/shared/lib/env-display";
 import type { McpTokenDto } from "@/types/api";
 
 interface TokensTableProps {
@@ -47,7 +48,7 @@ export function TokensTable({ tokens, onRevokeToken }: TokensTableProps) {
                   <div className="flex flex-wrap gap-1">
                     {token.allowedEnvironments.map((env) => (
                       <Badge key={env} variant={env}>
-                        {env}
+                        {formatEnvironmentLabel(env)}
                       </Badge>
                     ))}
                   </div>

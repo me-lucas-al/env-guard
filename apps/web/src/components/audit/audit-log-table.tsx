@@ -2,6 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { formatEnvFileDisplayPath, formatEnvironmentLabel } from "@/shared/lib/env-display";
 import type { AuditLogDto, EnvironmentType } from "@/types/api";
 
 interface AuditLogTableProps {
@@ -20,7 +21,7 @@ function formatFileOrDetail(meta: Record<string, unknown>): string {
   const folder = typeof meta.folderPath === "string" ? meta.folderPath : null;
   const file = typeof meta.fileName === "string" ? meta.fileName : null;
   if (folder && file) {
-    return `${folder}/${file}`;
+    return formatEnvFileDisplayPath(folder, file);
   }
   const parts: string[] = [];
   if (typeof meta.tokenPrefix === "string") {
@@ -69,7 +70,9 @@ export function AuditLogTable({ logs }: AuditLogTableProps) {
                     {entry.source}
                   </Badge>
                 </td>
-                <td className={`p-3 font-mono font-medium ${isDenied ? "text-rose-400" : ""}`}>
+                <td
+                  className={`p-3 font-mono font-medium ${isDenied ? "text-[var(--notice-error-text)]" : ""}`}
+                >
                   {entry.action}
                 </td>
                 <td className="p-3">{entry.actorEmail ?? "Sistema"}</td>
@@ -78,7 +81,7 @@ export function AuditLogTable({ logs }: AuditLogTableProps) {
                 </td>
                 <td className="p-3">
                   {env ? (
-                    <Badge variant={env}>{env}</Badge>
+                    <Badge variant={env}>{formatEnvironmentLabel(env)}</Badge>
                   ) : (
                     <span className="text-[var(--text-muted)]">—</span>
                   )}
