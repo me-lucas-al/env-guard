@@ -32,7 +32,7 @@ services:
       UNLOCK_TTL_MINUTES: ${UNLOCK_TTL_MINUTES:-10}
       SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-24}
     ports:
-      - "3000:3000"
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
 
 volumes:
   env_guard_pg_data:
