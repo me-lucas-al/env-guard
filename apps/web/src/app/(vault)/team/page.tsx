@@ -53,7 +53,7 @@ export default function TeamPage() {
         </p>
       </div>
       {errorMessage && (
-        <p className="rounded-md border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-400">
+        <p className="rounded-md border border-[var(--status-prod)]/35 bg-[var(--status-prod)]/10 px-3 py-2 text-xs font-medium text-[var(--notice-error-text)]">
           {errorMessage}
         </p>
       )}

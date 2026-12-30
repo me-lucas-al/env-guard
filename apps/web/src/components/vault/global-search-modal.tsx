@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { useGlobalKeySearch } from "@/hooks/use-global-key-search";
+import { formatEnvFileDisplayPath, formatEnvironmentLabel } from "@/shared/lib/env-display";
 import type { GlobalSearchHitDto } from "@/types/api";
 
 interface GlobalSearchModalProps {
@@ -69,10 +70,10 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
                   {hit.key}
                 </p>
                 <p className="font-mono text-xs text-[var(--text-secondary)]">
-                  {hit.projectSlug} / {hit.folderPath}/{hit.fileName}
+                  {hit.projectSlug} / {formatEnvFileDisplayPath(hit.folderPath, hit.fileName)}
                 </p>
               </div>
-              <Badge variant={hit.environment}>{hit.environment}</Badge>
+              <Badge variant={hit.environment}>{formatEnvironmentLabel(hit.environment)}</Badge>
             </button>
           ))}
         </div>

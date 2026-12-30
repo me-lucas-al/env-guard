@@ -21,6 +21,9 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["argon2", "pg"],
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+  },
+  async rewrites() {
+    return [{ source: "/favicon.ico", destination: "/icon.svg" }];
   }
 };
 

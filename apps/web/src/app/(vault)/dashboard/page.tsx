@@ -8,6 +8,7 @@ import { useVaultUser } from "@/components/providers/session-user-provider";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { apiRequest } from "@/shared/http/api-client";
+import { formatEnvironmentLabel } from "@/shared/lib/env-display";
 import type { ProjectSummaryDto } from "@/types/api";
 
 export default function DashboardPage() {
@@ -61,7 +62,7 @@ export default function DashboardPage() {
                 <div className="flex flex-wrap gap-1">
                   {project.allowedEnvironments.map((env) => (
                     <Badge key={env} variant={env}>
-                      {env}
+                      {formatEnvironmentLabel(env)}
                     </Badge>
                   ))}
                 </div>

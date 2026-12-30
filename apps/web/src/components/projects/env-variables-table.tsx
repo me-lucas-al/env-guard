@@ -17,7 +17,11 @@ export function EnvVariablesTable({
   onChangeVariables
 }: EnvVariablesTableProps) {
   return (
-    <div className="overflow-x-auto">
+    <form
+      onSubmit={(event) => event.preventDefault()}
+      autoComplete="off"
+      className="overflow-x-auto"
+    >
       <table className="w-full text-left text-xs">
         <thead>
           <tr className="border-b text-[var(--text-muted)]">
@@ -43,6 +47,7 @@ export function EnvVariablesTable({
       </table>
       {canWrite && (
         <Button
+          type="button"
           variant="ghost"
           size="sm"
           className="mt-3"
@@ -52,6 +57,6 @@ export function EnvVariablesTable({
           Adicionar variável
         </Button>
       )}
-    </div>
+    </form>
   );
 }

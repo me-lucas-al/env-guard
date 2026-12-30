@@ -2,6 +2,7 @@
 
 import { useVaultActionRunner } from "@/hooks/use-vault-action-runner";
 import { downloadTextFile } from "@/shared/http/download-text-file";
+import { formatEnvFileDisplayPath } from "@/shared/lib/env-display";
 import {
   createProjectEnvFile,
   exportProjectEnvFile,
@@ -36,14 +37,13 @@ export function useProjectFileActions(args: FileActionsArgs) {
       setNotice(successMessage);
     });
 
-  const createFolderFile = async (folderPath: string, fileName: string) => {
-    await runAction(async () => {
+  const createFolderFile = (folderPath: string, fileName: string) =>
+    runAction(async () => {
       const res = await createProjectEnvFile(args.slug, args.activeEnv, folderPath, fileName);
       await args.loadMetadata();
       args.setActiveFileId(res.file.id);
-      setNotice(`Arquivo ${folderPath}/${fileName} adicionado.`);
+      setNotice(`Arquivo ${formatEnvFileDisplayPath(folderPath, fileName)} adicionado.`);
     });
-  };
 
   const saveCurrentFile = () => {
     const valid = args.variables.filter((item) => item.key.trim().length > 0);

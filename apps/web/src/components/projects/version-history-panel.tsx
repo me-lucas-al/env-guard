@@ -39,17 +39,17 @@ export function VersionHistoryPanel({ versions, canWrite, onRollback }: VersionH
               </div>
               <div className="flex flex-wrap gap-1 font-mono text-[11px]">
                 {item.addedKeys.map((key) => (
-                  <span key={`add-${key}`} className="text-emerald-400">
+                  <span key={`add-${key}`} className="text-[var(--notice-success-text)]">
                     +{key}
                   </span>
                 ))}
                 {item.changedKeys.map((key) => (
-                  <span key={`chg-${key}`} className="text-amber-400">
+                  <span key={`chg-${key}`} className="text-[var(--badge-amber-text)]">
                     ~{key}
                   </span>
                 ))}
                 {item.removedKeys.map((key) => (
-                  <span key={`rem-${key}`} className="text-rose-400">
+                  <span key={`rem-${key}`} className="text-[var(--notice-error-text)]">
                     -{key}
                   </span>
                 ))}
