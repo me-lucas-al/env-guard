@@ -68,7 +68,7 @@ env-guard/
 cp .env.example .env
 ```
 
-Gere uma `ENV_GUARD_MASTER_KEY` de 32 bytes em hexadecimal (obrigatória no Docker Compose e em produção):
+Gere uma `ENV_GUARD_MASTER_KEY` de 32 bytes em hexadecimal e defina `POSTGRES_PASSWORD` (ambas obrigatórias no Docker Compose e em produção):
 
 ```bash
 openssl rand -hex 32
@@ -76,12 +76,15 @@ openssl rand -hex 32
 
 (Ou com Node.js: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.)
 
-### 2. Subir PostgreSQL e Aplicar o Schema
+- **`ALLOW_REGISTRATION`** (padrão `false`): o primeiro cadastro sempre cria o administrador inicial (`ADMIN`) de forma atômica. Depois do primeiro usuário, novos registros públicos ficam bloqueados por padrão; defina `ALLOW_REGISTRATION=true` apenas se quiser liberar auto-cadastro aberto.
+- **`TRUST_PROXY`** (padrão `false`) e **`TRUSTED_PROXY_HOPS`** (padrão `1`): **ative `TRUST_PROXY=true` apenas quando a aplicação estiver atrás de um proxy reverso confiável** (Nginx, Traefik, Cloudflare, ALB) que sobrescreve/anexa `X-Forwarded-For`. Em acesso direto sem proxy confiável, mantenha `TRUST_PROXY=false` para impedir falsificação de IP nos limitadores de taxa.
+
+### 2. Subir PostgreSQL e Aplicar as Migrations
 
 ```bash
 pnpm install
 docker compose up -d postgres
-pnpm --filter @env-guard/db db:push
+pnpm db:migrate
 ```
 
 ### 3. Rodar Localmente
@@ -97,6 +100,28 @@ Abra `http://localhost:3000`, crie sua primeira conta (o primeiro usuário receb
 ```bash
 docker compose up --build
 ```
+
+---
+
+## Atualização / Migração de Segurança
+
+Se você já possui uma instalação anterior do **Env Guard** com secrets gravados no PostgreSQL antes da introdução dos prefixos de contexto AAD (`var:` / `snap:`) e da expiração obrigatória em `mcp_tokens`:
+
+1. **Faça backup completo do banco antes de atualizar:**
+
+```bash
+pg_dump "$DATABASE_URL" > env-guard-backup-$(date +%Y%m%d).sql
+```
+
+2. **Registre o baseline inicial (apenas para instalações antigas criadas com `db:push`), aplique as migrations versionadas e execute a migração transacional de AAD antes de subir a nova versão:**
+
+```bash
+pnpm db:baseline
+pnpm db:migrate
+pnpm --filter @env-guard/web db:migrate-aad
+```
+
+> `pnpm db:baseline` (transacional e idempotente) registra a migration `0000_initial_schema` em `drizzle.__drizzle_migrations` quando detecta um schema legado criado por `db:push`, evitando erro de tabela já existente. Em seguida, `0001_mcp_tokens_expires_at.sql` adiciona `mcp_tokens.expires_at` como anulável, preenche tokens antigos com validade de **30 dias** (`now() + interval '30 days'`) preservando-os sem truncar a tabela e só então aplica `NOT NULL`. Por fim, `db:migrate-aad` re-cifra secrets legados em uma única transação PostgreSQL e é **idempotente** (registros já em `var:`/`snap:` são ignorados). Sem esta etapa, secrets gravados no formato AAD legado não poderão ser decifrados pela versão nova.
 
 ---
 

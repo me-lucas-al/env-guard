@@ -19,7 +19,7 @@ export function CreateTokenForm({ projects, onTokenCreated }: CreateTokenFormPro
     <Card className="p-5">
       <h2 className="mb-3 text-sm font-semibold">Generate Scoped MCP Token</h2>
       <form onSubmit={form.issueToken} className="space-y-4">
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-4">
           <Input
             placeholder="Token label"
             value={form.name}
@@ -37,6 +37,22 @@ export function CreateTokenForm({ projects, onTokenCreated }: CreateTokenFormPro
               </option>
             ))}
           </select>
+          <select
+            aria-label="Token expiration"
+            value={form.expiresInDays}
+            onChange={(e) => form.setExpiresInDays(Number(e.target.value))}
+            className="h-9 rounded-md border bg-[var(--bg-subtle)] px-3 text-sm"
+          >
+            <option value={7}>Expires in 7 days</option>
+            <option value={30}>Expires in 30 days</option>
+            <option value={90}>Expires in 90 days</option>
+          </select>
+          <Input
+            type="password"
+            placeholder="Account password (if vault locked)"
+            value={form.password}
+            onChange={(e) => form.setPassword(e.target.value)}
+          />
         </div>
         <div className="flex flex-wrap items-center gap-4 text-xs">
           <span className="font-medium text-[var(--text-secondary)]">Environments:</span>

@@ -21,6 +21,7 @@ export class DrizzleMcpTokenRepository implements McpTokenRepository {
         tokenPrefix: mcpTokens.tokenPrefix,
         allowedEnvironments: mcpTokens.allowedEnvironments,
         scopes: mcpTokens.scopes,
+        expiresAt: mcpTokens.expiresAt,
         lastUsedAt: mcpTokens.lastUsedAt,
         revokedAt: mcpTokens.revokedAt,
         createdAt: mcpTokens.createdAt
@@ -41,6 +42,7 @@ export class DrizzleMcpTokenRepository implements McpTokenRepository {
     tokenHash: string;
     allowedEnvironments: EnvironmentType[];
     scopes: McpScope[];
+    expiresAt: Date;
   }): Promise<McpTokenView> {
     const [created] = await this.db.insert(mcpTokens).values(input).returning();
     const [project] = await this.db
@@ -65,6 +67,7 @@ export class DrizzleMcpTokenRepository implements McpTokenRepository {
         tokenPrefix: mcpTokens.tokenPrefix,
         allowedEnvironments: mcpTokens.allowedEnvironments,
         scopes: mcpTokens.scopes,
+        expiresAt: mcpTokens.expiresAt,
         revokedAt: mcpTokens.revokedAt
       })
       .from(mcpTokens)

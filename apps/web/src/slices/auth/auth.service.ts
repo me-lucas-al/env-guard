@@ -1,5 +1,5 @@
 import type { PasswordHasher } from "@env-guard/crypto";
-import { ConflictError, UnauthorizedError } from "@/shared/errors/app-error";
+import { ForbiddenError, UnauthorizedError } from "@/shared/errors/app-error";
 import type { RateLimiter } from "@/shared/security/rate-limiter";
 import type { AuditRepository } from "@/slices/audit/audit.repository";
 import type { AuthRepository, AuthUser } from "./auth.repository";
@@ -14,24 +14,31 @@ export class AuthService {
     private readonly authRepository: AuthRepository,
     private readonly passwordHasher: PasswordHasher,
     private readonly sessionIssuer: SessionIssuerService,
-    private readonly rateLimiter: RateLimiter,
-    private readonly auditRepository: AuditRepository
+    private readonly loginRateLimiter: RateLimiter,
+    private readonly accountLoginRateLimiter: RateLimiter,
+    private readonly registerRateLimiter: RateLimiter,
+    private readonly auditRepository: AuditRepository,
+    private readonly allowOpenRegistration: boolean
   ) {}
 
-  async registerUser(input: RegisterInput): Promise<AuthenticatedSession> {
-    const existing = await this.authRepository.findUserByEmail(input.email);
-    if (existing) {
-      throw new ConflictError("Email is already registered");
+  async registerUser(input: RegisterInput, clientIp = "direct"): Promise<AuthenticatedSession> {
+    const rateKey = `register:${clientIp}`;
+    this.registerRateLimiter.assertAllowed(rateKey);
+    this.registerRateLimiter.recordFailure(rateKey);
+
+    if (!this.allowOpenRegistration) {
+      const existingCount = await this.authRepository.countUsers();
+      if (existingCount > 0) {
+        throw new ForbiddenError("Public registration is disabled");
+      }
     }
 
-    const totalUsers = await this.authRepository.countUsers();
-    const globalRole = totalUsers === 0 ? "ADMIN" : "DEVELOPER";
     const passwordHash = await this.passwordHasher.hashPassword(input.password);
-    const user = await this.authRepository.createUser({
+    const user = await this.authRepository.registerUserAtomically({
       name: input.name,
       email: input.email,
       passwordHash,
-      globalRole
+      allowNonFirstRegistration: this.allowOpenRegistration
     });
 
     await this.auditRepository.recordEvent({
@@ -39,26 +46,30 @@ export class AuthService {
       projectId: null,
       source: "WEB",
       action: "USER_REGISTERED",
-      metadata: { globalRole }
+      metadata: { globalRole: user.globalRole }
     });
 
     return this.sessionIssuer.issueSession(user);
   }
 
-  async authenticateUser(input: LoginInput): Promise<AuthenticatedSession> {
-    const rateKey = `login:${input.email}`;
-    this.rateLimiter.assertAllowed(rateKey);
+  async authenticateUser(input: LoginInput, clientIp = "direct"): Promise<AuthenticatedSession> {
+    const ipEmailKey = `login:${clientIp}:${input.email}`;
+    const accountKey = `login-account:${input.email}`;
+    this.loginRateLimiter.assertAllowed(ipEmailKey);
+    this.accountLoginRateLimiter.assertAllowed(accountKey);
 
     const stored = await this.authRepository.findUserByEmail(input.email);
     const candidateHash = stored ? stored.passwordHash : DUMMY_ARGON2_HASH;
     const isPasswordValid = await this.passwordHasher.verifyPassword(input.password, candidateHash);
 
     if (!stored || !isPasswordValid) {
-      this.rateLimiter.recordFailure(rateKey);
+      this.loginRateLimiter.recordFailure(ipEmailKey);
+      this.accountLoginRateLimiter.recordFailure(accountKey);
       throw new UnauthorizedError("Invalid email or password");
     }
 
-    this.rateLimiter.resetKey(rateKey);
+    this.loginRateLimiter.resetKey(ipEmailKey);
+    this.accountLoginRateLimiter.resetKey(accountKey);
     const user: AuthUser = {
       id: stored.id,
       name: stored.name,

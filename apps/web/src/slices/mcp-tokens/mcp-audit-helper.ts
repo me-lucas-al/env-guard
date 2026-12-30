@@ -1,4 +1,6 @@
 import type { EnvironmentType } from "@env-guard/db";
+import { UnauthorizedError } from "@/shared/errors/app-error";
+import type { RateLimiter } from "@/shared/security/rate-limiter";
 import type { AuditRepository } from "@/slices/audit/audit.repository";
 
 export interface McpDeniedAuditInput {
@@ -10,10 +12,7 @@ export interface McpDeniedAuditInput {
 }
 
 export function extractBearerToken(authorizationHeader: string | null): string {
-  if (!authorizationHeader?.startsWith("Bearer ")) {
-    return "";
-  }
-  return authorizationHeader.slice(7).trim();
+  return authorizationHeader?.startsWith("Bearer ") ? authorizationHeader.slice(7).trim() : "";
 }
 
 export async function recordMcpAccessDenied(
@@ -31,4 +30,48 @@ export async function recordMcpAccessDenied(
       reason: input.reason
     }
   });
+}
+
+export class AnonymousAuditThrottle {
+  private readonly seenAt = new Map<string, number>();
+
+  constructor(private readonly cooldownMs = 60_000) {}
+
+  shouldLog(key: string): boolean {
+    const now = Date.now();
+    const last = this.seenAt.get(key);
+    if (last !== undefined && now - last < this.cooldownMs) return false;
+    if (this.seenAt.size >= 1000) {
+      for (const [entryKey, ts] of this.seenAt.entries()) {
+        if (now - ts >= this.cooldownMs) this.seenAt.delete(entryKey);
+      }
+    }
+    this.seenAt.set(key, now);
+    return true;
+  }
+}
+
+export async function failAnonymousMcpAuth(
+  auditRepository: AuditRepository,
+  throttle: AnonymousAuditThrottle,
+  rateLimiter: RateLimiter | undefined,
+  clientIp: string,
+  plainToken: string,
+  environment?: EnvironmentType
+): Promise<never> {
+  rateLimiter?.recordFailure(`mcp-auth:${clientIp}`);
+  const hasToken = plainToken.length > 0;
+  const throttleKey = `${clientIp}:${hasToken ? "invalid" : "missing"}`;
+  if (throttle.shouldLog(throttleKey)) {
+    await recordMcpAccessDenied(auditRepository, {
+      actorUserId: null,
+      projectId: null,
+      tokenPrefix: hasToken ? plainToken.slice(0, 14) : "missing",
+      environment,
+      reason: hasToken ? "Invalid MCP token" : "Missing Bearer MCP token"
+    });
+  }
+  throw new UnauthorizedError(
+    hasToken ? "Invalid or revoked MCP token" : "Missing Bearer MCP token"
+  );
 }

@@ -40,6 +40,18 @@ export class ConflictError extends AppError {
   }
 }
 
+export class PayloadTooLargeError extends AppError {
+  constructor(message = "Request payload exceeds maximum allowed size") {
+    super("PAYLOAD_TOO_LARGE", 413, message);
+  }
+}
+
+export class UnsupportedMediaTypeError extends AppError {
+  constructor(message = "Content-Type must be application/json") {
+    super("UNSUPPORTED_MEDIA_TYPE", 415, message);
+  }
+}
+
 export class ProjectLockedError extends AppError {
   constructor(message = "Project vault is locked. Confirm your password to continue") {
     super("PROJECT_LOCKED", 423, message);

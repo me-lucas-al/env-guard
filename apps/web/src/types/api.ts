@@ -64,6 +64,7 @@ export interface McpTokenDto {
   tokenPrefix: string;
   allowedEnvironments: EnvironmentType[];
   scopes: ("read" | "write")[];
+  expiresAt: string;
   lastUsedAt: string | null;
   revokedAt: string | null;
   createdAt: string;

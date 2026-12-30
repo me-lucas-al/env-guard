@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getAppContainer } from "@/shared/container";
 import { ValidationError } from "@/shared/errors/app-error";
 import { mapErrorToHttpResponse } from "@/shared/errors/error-mapper";
+import { extractClientIp } from "@/shared/http/client-ip";
 import { envFileNameSchema, folderPathSchema } from "@/slices/env-files/env-files.schema";
 import { environmentTypeSchema } from "@/slices/team/team.schema";
 
@@ -22,7 +23,8 @@ export async function GET(request: NextRequest) {
     const token = await mcpTokenVerifierService.verifyBearerToken(
       request.headers.get("authorization"),
       environment,
-      "read"
+      "read",
+      extractClientIp(request)
     );
     const payload = await mcpPullService.pullEnvFile(
       token,

@@ -1,6 +1,9 @@
 import type { DatabaseClient, EnvironmentType, GlobalRole, ProjectRole } from "@env-guard/db";
 import { and, eq, projectMembers, sql, users } from "@env-guard/db";
+import { ValidationError } from "@/shared/errors/app-error";
 import type { ProjectMemberSummary, TeamRepository, TeamUserSummary } from "./team.repository";
+
+const ADMIN_ROLE_LOCK_ID = 74190232;
 
 export class DrizzleTeamRepository implements TeamRepository {
   constructor(private readonly db: DatabaseClient) {}
@@ -28,25 +31,37 @@ export class DrizzleTeamRepository implements TeamRepository {
     userId: string,
     globalRole: GlobalRole
   ): Promise<TeamUserSummary | null> {
-    const [updated] = await this.db
-      .update(users)
-      .set({ globalRole })
-      .where(eq(users.id, userId))
-      .returning();
-    if (!updated) {
-      return null;
-    }
-    return {
-      id: updated.id,
-      name: updated.name,
-      email: updated.email,
-      globalRole: updated.globalRole,
-      createdAt: updated.createdAt.toISOString()
-    };
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(${ADMIN_ROLE_LOCK_ID})`);
+      const [target] = await tx.select().from(users).where(eq(users.id, userId)).limit(1);
+      if (!target) return null;
+      if (target.globalRole === "ADMIN" && globalRole !== "ADMIN") {
+        const [countRow] = await tx
+          .select({ count: sql<number>`count(*)::int` })
+          .from(users)
+          .where(eq(users.globalRole, "ADMIN"));
+        if ((countRow?.count ?? 0) <= 1) {
+          throw new ValidationError("Cannot demote the last remaining administrator");
+        }
+      }
+      const [updated] = await tx
+        .update(users)
+        .set({ globalRole })
+        .where(eq(users.id, userId))
+        .returning();
+      if (!updated) return null;
+      return {
+        id: updated.id,
+        name: updated.name,
+        email: updated.email,
+        globalRole: updated.globalRole,
+        createdAt: updated.createdAt.toISOString()
+      };
+    });
   }
 
   async listProjectMembers(projectId: string): Promise<ProjectMemberSummary[]> {
-    const rows = await this.db
+    return this.db
       .select({
         id: projectMembers.id,
         userId: users.id,
@@ -58,7 +73,6 @@ export class DrizzleTeamRepository implements TeamRepository {
       .from(projectMembers)
       .innerJoin(users, eq(projectMembers.userId, users.id))
       .where(eq(projectMembers.projectId, projectId));
-    return rows;
   }
 
   async upsertProjectMember(input: {
@@ -72,10 +86,7 @@ export class DrizzleTeamRepository implements TeamRepository {
       .values(input)
       .onConflictDoUpdate({
         target: [projectMembers.projectId, projectMembers.userId],
-        set: {
-          role: input.role,
-          allowedEnvironments: input.allowedEnvironments
-        }
+        set: { role: input.role, allowedEnvironments: input.allowedEnvironments }
       });
   }
 

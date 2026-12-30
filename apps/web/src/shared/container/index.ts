@@ -1,17 +1,12 @@
-import { getSessionTtlMs, getUnlockTtlMs } from "@/shared/lib/env-config";
+import { getSessionTtlMs, isOpenRegistrationEnabled } from "@/shared/lib/env-config";
 import { AuditService } from "@/slices/audit/audit.service";
 import { AuthService } from "@/slices/auth/auth.service";
 import { SessionIssuerService } from "@/slices/auth/session-issuer.service";
-import { McpTokenVerifierService } from "@/slices/mcp-tokens/mcp-token-verifier.service";
-import { McpTokenService } from "@/slices/mcp-tokens/mcp-tokens.service";
-import { ProjectAccessService } from "@/slices/projects/project-access.service";
-import { ProjectUnlockGuardService } from "@/slices/projects/project-unlock-guard.service";
-import { ProjectUnlockService } from "@/slices/projects/project-unlock.service";
-import { ProjectsService } from "@/slices/projects/projects.service";
 import { GlobalSearchService } from "@/slices/search/search.service";
 import { TeamService } from "@/slices/team/team.service";
 import { buildEnvServices } from "./env-services";
 import { buildInfrastructure } from "./repositories";
+import { buildProjectAndMcpServices } from "./security-services";
 
 function buildContainer() {
   const infra = buildInfrastructure();
@@ -25,62 +20,31 @@ function buildContainer() {
     infra.authRepository,
     infra.passwordHasher,
     sessionIssuer,
-    infra.rateLimiter,
-    infra.auditRepository
-  );
-  const projectAccessService = new ProjectAccessService(infra.projectRepository);
-  const projectUnlockGuardService = new ProjectUnlockGuardService(
-    infra.unlockSessionRepository,
-    projectAccessService,
-    infra.tokenGenerator
-  );
-  const projectUnlockService = new ProjectUnlockService(
-    infra.unlockSessionRepository,
-    projectAccessService,
-    infra.authRepository,
-    infra.passwordHasher,
-    infra.tokenGenerator,
-    infra.rateLimiter,
+    infra.loginRateLimiter,
+    infra.accountLoginRateLimiter,
+    infra.registerRateLimiter,
     infra.auditRepository,
-    getUnlockTtlMs()
+    isOpenRegistrationEnabled()
   );
-  const projectsService = new ProjectsService(
-    infra.projectRepository,
-    projectAccessService,
-    infra.auditRepository
-  );
-  const envServices = buildEnvServices(infra, projectAccessService, projectUnlockGuardService);
-  const mcpTokenService = new McpTokenService(
-    infra.mcpTokenRepository,
-    projectAccessService,
-    infra.tokenGenerator,
-    infra.auditRepository
-  );
-  const mcpTokenVerifierService = new McpTokenVerifierService(
-    infra.mcpTokenRepository,
-    infra.authRepository,
-    projectAccessService,
-    infra.tokenGenerator,
-    infra.auditRepository
+  const securityServices = buildProjectAndMcpServices(infra);
+  const envServices = buildEnvServices(
+    infra,
+    securityServices.projectAccessService,
+    securityServices.projectUnlockGuardService
   );
   const globalSearchService = new GlobalSearchService(
     infra.searchRepository,
     infra.projectRepository
   );
   const teamService = new TeamService(infra.teamRepository, infra.auditRepository);
-  const auditService = new AuditService(infra.auditRepository, projectsService);
+  const auditService = new AuditService(infra.auditRepository, securityServices.projectsService);
 
   return {
     auditRepository: infra.auditRepository,
     auditService,
     authService,
-    projectAccessService,
-    projectUnlockGuardService,
-    projectUnlockService,
-    projectsService,
+    ...securityServices,
     ...envServices,
-    mcpTokenService,
-    mcpTokenVerifierService,
     globalSearchService,
     teamService
   };

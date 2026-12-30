@@ -26,7 +26,7 @@ export class ProjectUnlockService {
 
   async unlockProject(actor: AuthUser, slug: string, password: string): Promise<IssuedUnlock> {
     const { project } = await this.accessService.requireProjectAccess(actor, slug);
-    const rateKey = `unlock:${actor.id}:${project.id}`;
+    const rateKey = `unlock:${actor.id}`;
     this.rateLimiter.assertAllowed(rateKey);
 
     const storedUser = await this.authRepository.findUserById(actor.id);

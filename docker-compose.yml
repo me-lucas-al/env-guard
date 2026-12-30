@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: envguard
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-envguard_dev_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: env_guard
     ports:
       - "127.0.0.1:5432:5432"
@@ -27,7 +27,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://envguard:${POSTGRES_PASSWORD:-envguard_dev_password}@postgres:5432/env_guard
+      DATABASE_URL: postgresql://envguard:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/env_guard
       ENV_GUARD_MASTER_KEY: ${ENV_GUARD_MASTER_KEY:?ENV_GUARD_MASTER_KEY is required}
       UNLOCK_TTL_MINUTES: ${UNLOCK_TTL_MINUTES:-10}
       SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-24}

@@ -11,6 +11,13 @@ export interface StoredAuthUser extends AuthUser {
   passwordHash: string;
 }
 
+export interface AtomicRegisterInput {
+  name: string;
+  email: string;
+  passwordHash: string;
+  allowNonFirstRegistration: boolean;
+}
+
 export interface AuthRepository {
   countUsers(): Promise<number>;
   findUserByEmail(email: string): Promise<StoredAuthUser | null>;
@@ -21,6 +28,7 @@ export interface AuthRepository {
     passwordHash: string;
     globalRole: GlobalRole;
   }): Promise<AuthUser>;
+  registerUserAtomically(input: AtomicRegisterInput): Promise<AuthUser>;
   createSession(input: { userId: string; tokenHash: string; expiresAt: Date }): Promise<void>;
   findSessionUser(tokenHash: string, now: Date): Promise<AuthUser | null>;
   deleteSession(tokenHash: string): Promise<void>;

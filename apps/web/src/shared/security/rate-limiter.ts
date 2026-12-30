@@ -27,17 +27,20 @@ export class SlidingWindowRateLimiter implements RateLimiter {
     return active;
   }
 
-  private evictIfOverCapacity(now: number): void {
+  private evictUnblockedIfOverCapacity(now: number): void {
     if (this.attempts.size < MAX_TRACKED_KEYS) {
       return;
     }
     for (const key of this.attempts.keys()) {
       this.pruneExpired(key, now);
     }
-    if (this.attempts.size >= MAX_TRACKED_KEYS) {
-      const oldestKey = this.attempts.keys().next().value;
-      if (oldestKey !== undefined) {
-        this.attempts.delete(oldestKey);
+    if (this.attempts.size < MAX_TRACKED_KEYS) {
+      return;
+    }
+    for (const [key, timestamps] of this.attempts.entries()) {
+      if (timestamps.length < this.maxAttempts) {
+        this.attempts.delete(key);
+        return;
       }
     }
   }
@@ -55,7 +58,7 @@ export class SlidingWindowRateLimiter implements RateLimiter {
 
   recordFailure(key: string): void {
     const now = Date.now();
-    this.evictIfOverCapacity(now);
+    this.evictUnblockedIfOverCapacity(now);
     const active = this.pruneExpired(key, now);
     active.push(now);
     this.attempts.set(key, active);

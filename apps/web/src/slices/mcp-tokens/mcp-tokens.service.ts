@@ -3,13 +3,17 @@ import { NotFoundError } from "@/shared/errors/app-error";
 import type { AuditRepository } from "@/slices/audit/audit.repository";
 import type { AuthUser } from "@/slices/auth/auth.repository";
 import type { ProjectAccessService } from "@/slices/projects/project-access.service";
+import type { ProjectSecretAuthorizer } from "@/slices/projects/project-secret-authorizer.service";
 import type { McpTokenRepository, McpTokenView } from "./mcp-tokens.repository";
 import type { CreateMcpTokenInput } from "./mcp-tokens.schema";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export class McpTokenService {
   constructor(
     private readonly tokenRepository: McpTokenRepository,
     private readonly accessService: ProjectAccessService,
+    private readonly secretAuthorizer: ProjectSecretAuthorizer,
     private readonly tokenGenerator: TokenGenerator,
     private readonly auditRepository: AuditRepository
   ) {}
@@ -20,7 +24,8 @@ export class McpTokenService {
 
   async createScopedToken(
     actor: AuthUser,
-    input: CreateMcpTokenInput
+    input: CreateMcpTokenInput,
+    unlockToken: string | null = null
   ): Promise<{ token: McpTokenView; plainToken: string }> {
     const access = await this.accessService.requireProjectAccess(actor, input.projectSlug);
     const wantsWrite = input.scopes.includes("write");
@@ -29,7 +34,15 @@ export class McpTokenService {
       this.accessService.assertEnvironmentAccess(access, environment, wantsWrite);
     }
 
+    await this.secretAuthorizer.assertAuthorized(
+      actor.id,
+      access.project.id,
+      unlockToken,
+      input.password
+    );
+
     const generated = this.tokenGenerator.generateToken("eg_live_");
+    const expiresAt = new Date(Date.now() + input.expiresInDays * DAY_MS);
     const token = await this.tokenRepository.createToken({
       userId: actor.id,
       projectId: access.project.id,
@@ -37,7 +50,8 @@ export class McpTokenService {
       tokenPrefix: generated.tokenPrefix,
       tokenHash: generated.tokenHash,
       allowedEnvironments: input.allowedEnvironments,
-      scopes: input.scopes
+      scopes: input.scopes,
+      expiresAt
     });
 
     await this.auditRepository.recordEvent({
@@ -48,7 +62,8 @@ export class McpTokenService {
       metadata: {
         tokenPrefix: generated.tokenPrefix,
         allowedEnvironments: input.allowedEnvironments,
-        scopes: input.scopes
+        scopes: input.scopes,
+        expiresAt: expiresAt.toISOString()
       }
     });
 

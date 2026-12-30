@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { getAppContainer } from "@/shared/container";
 import { mapErrorToHttpResponse } from "@/shared/errors/error-mapper";
 import { parseJsonBody } from "@/shared/http/parse-body";
-import { readSessionToken } from "@/shared/security/cookies";
+import { readSessionToken, readUnlockToken } from "@/shared/security/cookies";
 import { updateProjectSchema } from "@/slices/projects/projects.schema";
 
 interface RouteParams {
@@ -42,9 +42,11 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
 export async function DELETE(request: NextRequest, context: RouteParams) {
   try {
     const { slug } = await context.params;
-    const { authService, projectsService } = getAppContainer();
+    const { authService, projectAccessService, projectsService } = getAppContainer();
     const actor = await authService.resolveSessionUser(readSessionToken(request));
-    await projectsService.deleteProject(actor, slug);
+    const access = await projectAccessService.requireProjectAccess(actor, slug);
+    const unlockToken = readUnlockToken(request, access.project.id);
+    await projectsService.deleteProject(actor, slug, unlockToken);
     return NextResponse.json({ ok: true });
   } catch (error) {
     return mapErrorToHttpResponse(error);

@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:migrate-aad": "tsx src/scripts/migrate-aad-prefix.mts"
   },
   "dependencies": {
     "@env-guard/crypto": "workspace:*",

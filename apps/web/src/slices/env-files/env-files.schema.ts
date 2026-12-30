@@ -37,12 +37,12 @@ export const createEnvFileSchema = z.object({
 
 export const envVariableInputSchema = z.object({
   key: z.string().trim().regex(ENV_KEY_REGEX, "Invalid environment variable key"),
-  value: z.string(),
+  value: z.string().max(65_536),
   description: z.string().trim().max(240).optional().default("")
 });
 
 export const saveEnvVariablesSchema = z.object({
-  variables: z.array(envVariableInputSchema)
+  variables: z.array(envVariableInputSchema).max(1000)
 });
 
 export const importRawEnvSchema = z.object({
@@ -58,5 +58,5 @@ export const mcpPushSchema = z.object({
   environment: environmentTypeSchema,
   folderPath: folderPathSchema.default("."),
   fileName: envFileNameSchema.default(".env"),
-  variables: z.array(envVariableInputSchema)
+  variables: z.array(envVariableInputSchema).max(1000)
 });

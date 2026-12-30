@@ -19,14 +19,18 @@ export class EnvCryptoMapper {
     fileId: string,
     variables: DecryptedEnvVariable[]
   ): EncryptedVariableWrite[] {
-    return variables.map((entry) => {
-      const encrypted = this.cipher.encryptSecret(entry.value, projectId, `${fileId}:${entry.key}`);
+    return variables.map((variable) => {
+      const encrypted = this.cipher.encryptSecret(
+        variable.value,
+        projectId,
+        `var:${fileId}:${variable.key}`
+      );
       return {
-        key: entry.key,
+        key: variable.key,
         encryptedValue: encrypted.ciphertext,
         iv: encrypted.iv,
         authTag: encrypted.authTag,
-        description: entry.description
+        description: variable.description
       };
     });
   }
@@ -42,11 +46,11 @@ export class EnvCryptoMapper {
         value: this.cipher.decryptSecret(
           { ciphertext: record.encryptedValue, iv: record.iv, authTag: record.authTag },
           projectId,
-          `${fileId}:${record.key}`
+          `var:${fileId}:${record.key}`
         ),
         description: record.description
       }))
-      .sort((a, b) => a.key.localeCompare(b.key));
+      .sort((first, second) => first.key.localeCompare(second.key));
   }
 
   encryptSnapshot(
@@ -58,7 +62,7 @@ export class EnvCryptoMapper {
     return this.cipher.encryptSecret(
       JSON.stringify(variables),
       projectId,
-      `${fileId}:v${versionNumber}`
+      `snap:${fileId}:v${versionNumber}`
     );
   }
 
@@ -74,13 +78,13 @@ export class EnvCryptoMapper {
         authTag: snapshot.authTag
       },
       projectId,
-      `${fileId}:v${snapshot.versionNumber}`
+      `snap:${fileId}:v${snapshot.versionNumber}`
     );
     const parsed = JSON.parse(raw) as EnvEntry[];
-    return parsed.map((item) => ({
-      key: item.key,
-      value: item.value,
-      description: item.description ?? ""
+    return parsed.map((entry) => ({
+      key: entry.key,
+      value: entry.value,
+      description: entry.description ?? ""
     }));
   }
 }

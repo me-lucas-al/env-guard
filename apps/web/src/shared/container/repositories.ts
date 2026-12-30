@@ -21,7 +21,11 @@ export function buildInfrastructure() {
   const passwordHasher = new Argon2PasswordHasher();
   const tokenGenerator = new Sha256TokenGenerator();
   const envelopeCipher = new HkdfAesGcmCipher(getMasterKeyHex());
-  const rateLimiter = new SlidingWindowRateLimiter(5, 5 * 60 * 1000);
+  const loginRateLimiter = new SlidingWindowRateLimiter(5, 5 * 60 * 1000);
+  const accountLoginRateLimiter = new SlidingWindowRateLimiter(20, 15 * 60 * 1000);
+  const registerRateLimiter = new SlidingWindowRateLimiter(5, 15 * 60 * 1000);
+  const unlockRateLimiter = new SlidingWindowRateLimiter(5, 5 * 60 * 1000);
+  const mcpRateLimiter = new SlidingWindowRateLimiter(20, 5 * 60 * 1000);
 
   const auditRepository = new DrizzleAuditRepository(db);
   const authRepository = new DrizzleAuthRepository(db);
@@ -43,7 +47,11 @@ export function buildInfrastructure() {
   return {
     passwordHasher,
     tokenGenerator,
-    rateLimiter,
+    loginRateLimiter,
+    accountLoginRateLimiter,
+    registerRateLimiter,
+    unlockRateLimiter,
+    mcpRateLimiter,
     auditRepository,
     authRepository,
     projectRepository,

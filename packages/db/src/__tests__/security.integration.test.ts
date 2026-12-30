@@ -56,7 +56,8 @@ describe("PostgreSQL unlock sessions, MCP tokens, and audit logs", () => {
           tokenPrefix: "eg_live_123456",
           tokenHash: `tok-${suffix}`,
           allowedEnvironments: ["development"],
-          scopes: ["read"]
+          scopes: ["read"],
+          expiresAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000)
         })
         .returning();
 
