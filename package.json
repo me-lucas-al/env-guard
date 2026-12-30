@@ -12,6 +12,7 @@
     "test:unit": "pnpm -r --if-present test",
     "test:integration": "pnpm --filter @env-guard/db test:integration",
     "db:push": "pnpm --filter @env-guard/db db:push",
+    "db:baseline": "pnpm --filter @env-guard/db db:baseline",
     "db:migrate": "pnpm --filter @env-guard/db db:migrate",
     "db:generate": "pnpm --filter @env-guard/db db:generate",
     "db:migrate-aad": "pnpm --filter @env-guard/web db:migrate-aad"

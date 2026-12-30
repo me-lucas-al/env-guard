@@ -1,7 +1,10 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
 import { afterAll, describe, expect, it } from "vitest";
+import { baselineLegacyMigrations } from "../baseline.js";
 import { openTestDatabase } from "./test-db.js";
 
 const { pool: adminPool } = openTestDatabase();
@@ -18,8 +21,8 @@ afterAll(async () => {
   await adminPool.end();
 });
 
-describe("Drizzle SQL migration 0001_mcp_tokens_expires_at", () => {
-  it("preserves legacy mcp_tokens without expires_at, backfills 30d TTL, and enforces NOT NULL", async () => {
+describe("Drizzle baseline and migration 0001_mcp_tokens_expires_at", () => {
+  it("baselines a legacy db:push database, runs Drizzle migrate, preserves tokens, and enforces NOT NULL", async () => {
     const dbName = `env_guard_mig_${Date.now()}`;
     const baseUrl = new URL(
       process.env.DATABASE_URL ??
@@ -51,13 +54,12 @@ describe("Drizzle SQL migration 0001_mcp_tokens_expires_at", () => {
         [userId, projectId]
       );
 
-      const sql1 = await fs.readFile(
-        path.join(MIGRATIONS_DIR, "0001_mcp_tokens_expires_at.sql"),
-        "utf8"
-      );
-      for (const stmt of splitStatements(sql1)) {
-        await migPool.query(stmt);
-      }
+      const firstBaseline = await baselineLegacyMigrations(migPool, MIGRATIONS_DIR);
+      expect(firstBaseline).toEqual({ baselined: true, reason: "baselined_initial_schema" });
+      const secondBaseline = await baselineLegacyMigrations(migPool, MIGRATIONS_DIR);
+      expect(secondBaseline).toEqual({ baselined: false, reason: "already_tracked" });
+
+      await migrate(drizzle(migPool), { migrationsFolder: MIGRATIONS_DIR });
 
       const tokens = await migPool.query<{
         name: string;

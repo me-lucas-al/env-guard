@@ -113,14 +113,15 @@ Se você já possui uma instalação anterior do **Env Guard** com secrets grava
 pg_dump "$DATABASE_URL" > env-guard-backup-$(date +%Y%m%d).sql
 ```
 
-2. **Aplique as migrations versionadas do Drizzle e execute a migração transacional de AAD antes de subir a nova versão da aplicação:**
+2. **Registre o baseline inicial (apenas para instalações antigas criadas com `db:push`), aplique as migrations versionadas e execute a migração transacional de AAD antes de subir a nova versão:**
 
 ```bash
+pnpm db:baseline
 pnpm db:migrate
 pnpm --filter @env-guard/web db:migrate-aad
 ```
 
-> A migration `0001_mcp_tokens_expires_at.sql` adiciona `mcp_tokens.expires_at` como anulável, preenche tokens antigos com validade de **30 dias** (`now() + interval '30 days'`) preservando-os sem truncar a tabela e só então aplica `NOT NULL`. O script `db:migrate-aad` roda dentro de uma única transação PostgreSQL e é **idempotente**: registros já cifrados com `var:` / `snap:` são ignorados sem alteração, permitindo reexecução segura. Sem esta etapa, secrets gravados no formato AAD legado não poderão ser decifrados pela versão nova.
+> `pnpm db:baseline` (transacional e idempotente) registra a migration `0000_initial_schema` em `drizzle.__drizzle_migrations` quando detecta um schema legado criado por `db:push`, evitando erro de tabela já existente. Em seguida, `0001_mcp_tokens_expires_at.sql` adiciona `mcp_tokens.expires_at` como anulável, preenche tokens antigos com validade de **30 dias** (`now() + interval '30 days'`) preservando-os sem truncar a tabela e só então aplica `NOT NULL`. Por fim, `db:migrate-aad` re-cifra secrets legados em uma única transação PostgreSQL e é **idempotente** (registros já em `var:`/`snap:` são ignorados). Sem esta etapa, secrets gravados no formato AAD legado não poderão ser decifrados pela versão nova.
 
 ---
 
