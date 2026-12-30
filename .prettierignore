@@ -6,3 +6,6 @@ drizzle
 pnpm-lock.yaml
 coverage
 *.md
+.vercel
+.serena
+.playwright-mcp

@@ -10,3 +10,5 @@ coverage/
 Thumbs.db
 *.tsbuildinfo
 .playwright-mcp/
+.vercel/
+.serena/

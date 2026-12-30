@@ -41,7 +41,7 @@ export function useCreateTokenForm(
     if (!selected) return;
     const validEnvs = envs.filter((env) => allowedEnvs.includes(env));
     if (validEnvs.length === 0) {
-      setErrorMessage("Select at least one environment.");
+      setErrorMessage("Selecione pelo menos um ambiente.");
       return;
     }
     setErrorMessage(null);
@@ -63,7 +63,9 @@ export function useCreateTokenForm(
       setPassword("");
       onTokenCreated(res.plainToken);
     } catch (error) {
-      setErrorMessage(error instanceof ClientApiError ? error.message : "Failed to create token");
+      setErrorMessage(
+        error instanceof ClientApiError ? error.message : "Falha ao criar o token MCP"
+      );
     } finally {
       setSubmitting(false);
     }

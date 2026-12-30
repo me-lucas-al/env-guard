@@ -21,10 +21,10 @@ export function EnvVariablesTable({
       <table className="w-full text-left text-xs">
         <thead>
           <tr className="border-b text-[var(--text-muted)]">
-            <th className="p-2 font-medium">KEY</th>
-            <th className="p-2 font-medium">VALUE (AES-256-GCM)</th>
-            <th className="p-2 font-medium">DESCRIPTION</th>
-            <th className="p-2 text-right font-medium">ACTIONS</th>
+            <th className="p-2 font-medium">CHAVE</th>
+            <th className="p-2 font-medium">VALOR (AES-256-GCM)</th>
+            <th className="p-2 font-medium">DESCRIÇÃO</th>
+            <th className="p-2 text-right font-medium">AÇÕES</th>
           </tr>
         </thead>
         <tbody>
@@ -49,7 +49,7 @@ export function EnvVariablesTable({
           onClick={() => onChangeVariables([...variables, { key: "", value: "", description: "" }])}
         >
           <Plus className="h-3.5 w-3.5" />
-          Add variable
+          Adicionar variável
         </Button>
       )}
     </div>

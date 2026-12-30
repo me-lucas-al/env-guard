@@ -41,7 +41,7 @@ export class DrizzleTeamRepository implements TeamRepository {
           .from(users)
           .where(eq(users.globalRole, "ADMIN"));
         if ((countRow?.count ?? 0) <= 1) {
-          throw new ValidationError("Cannot demote the last remaining administrator");
+          throw new ValidationError("Não é possível rebaixar o último administrador restante");
         }
       }
       const [updated] = await tx

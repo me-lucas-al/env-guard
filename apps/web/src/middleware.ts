@@ -24,7 +24,7 @@ export function middleware(request: NextRequest) {
 
   if (!allowed) {
     return NextResponse.json(
-      { error: { code: "FORBIDDEN", message: "Cross-site state-changing request blocked" } },
+      { error: { code: "FORBIDDEN", message: "Requisição cross-site bloqueada por segurança" } },
       { status: 403 }
     );
   }

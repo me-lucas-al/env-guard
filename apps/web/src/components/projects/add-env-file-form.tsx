@@ -34,7 +34,7 @@ export function AddEnvFileForm({ environment, onCreateFile }: AddEnvFileFormProp
       <Input
         value={folderPath}
         onChange={(e) => setFolderPath(e.target.value)}
-        placeholder="Folder (e.g. apps/web)"
+        placeholder="Pasta (ex.: apps/web)"
         className="w-44 font-mono text-xs"
         required
       />
@@ -47,7 +47,7 @@ export function AddEnvFileForm({ environment, onCreateFile }: AddEnvFileFormProp
       />
       <Button type="submit" size="sm" variant="secondary" disabled={submitting}>
         <FolderPlus className="h-3.5 w-3.5" />
-        Add to {environment}
+        Adicionar em {environment}
       </Button>
     </form>
   );

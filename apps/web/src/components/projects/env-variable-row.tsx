@@ -23,7 +23,7 @@ export function EnvVariableRow({ variable, canWrite, onUpdate, onRemove }: EnvVa
           value={variable.key}
           disabled={!canWrite}
           className="font-mono text-xs text-[var(--accent-primary)]"
-          placeholder="VARIABLE_KEY"
+          placeholder="CHAVE_VARIAVEL"
           onChange={(e) => onUpdate({ ...variable, key: e.target.value })}
         />
       </td>
@@ -33,7 +33,7 @@ export function EnvVariableRow({ variable, canWrite, onUpdate, onRemove }: EnvVa
           value={variable.value}
           disabled={!canWrite}
           className="font-mono text-xs"
-          placeholder="secret_value"
+          placeholder="valor_secreto"
           onChange={(e) => onUpdate({ ...variable, value: e.target.value })}
         />
       </td>
@@ -42,7 +42,7 @@ export function EnvVariableRow({ variable, canWrite, onUpdate, onRemove }: EnvVa
           value={variable.description}
           disabled={!canWrite}
           className="text-xs"
-          placeholder="Optional note"
+          placeholder="Nota opcional"
           onChange={(e) => onUpdate({ ...variable, description: e.target.value })}
         />
       </td>
@@ -53,7 +53,8 @@ export function EnvVariableRow({ variable, canWrite, onUpdate, onRemove }: EnvVa
             variant="ghost"
             size="icon"
             onClick={toggleReveal}
-            title={revealed ? "Hide value" : "Reveal for 15s"}
+            title={revealed ? "Ocultar valor" : "Revelar por 15s"}
+            aria-label={revealed ? "Ocultar valor" : "Revelar por 15s"}
           >
             {revealed ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
           </Button>
@@ -62,7 +63,8 @@ export function EnvVariableRow({ variable, canWrite, onUpdate, onRemove }: EnvVa
             variant="ghost"
             size="icon"
             onClick={copySecretValue}
-            title="Copy value"
+            title="Copiar valor"
+            aria-label="Copiar valor"
           >
             {copied ? (
               <Check className="h-3.5 w-3.5 text-emerald-400" />
@@ -71,7 +73,14 @@ export function EnvVariableRow({ variable, canWrite, onUpdate, onRemove }: EnvVa
             )}
           </Button>
           {canWrite && (
-            <Button type="button" variant="ghost" size="icon" onClick={onRemove} title="Remove">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={onRemove}
+              title="Remover"
+              aria-label="Remover variável"
+            >
               <Trash2 className="h-3.5 w-3.5 text-rose-400" />
             </Button>
           )}

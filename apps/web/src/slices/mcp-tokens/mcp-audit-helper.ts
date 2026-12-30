@@ -66,12 +66,12 @@ export async function failAnonymousMcpAuth(
     await recordMcpAccessDenied(auditRepository, {
       actorUserId: null,
       projectId: null,
-      tokenPrefix: hasToken ? plainToken.slice(0, 14) : "missing",
+      tokenPrefix: hasToken ? plainToken.slice(0, 14) : "ausente",
       environment,
-      reason: hasToken ? "Invalid MCP token" : "Missing Bearer MCP token"
+      reason: hasToken ? "Token MCP inválido" : "Token Bearer MCP ausente"
     });
   }
   throw new UnauthorizedError(
-    hasToken ? "Invalid or revoked MCP token" : "Missing Bearer MCP token"
+    hasToken ? "Token MCP inválido ou revogado" : "Token Bearer MCP ausente"
   );
 }

@@ -40,17 +40,22 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
             autoFocus
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search key name across allowed projects (values stay locked)..."
+            placeholder="Buscar nome da chave nos projetos permitidos (valores permanecem bloqueados)..."
             className="border-0 bg-transparent focus-visible:ring-0"
           />
-          <button type="button" onClick={onClose} className="text-[var(--text-muted)]">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar busca"
+            className="text-[var(--text-muted)]"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
         <div className="max-h-80 overflow-y-auto p-2">
-          {loading && <p className="px-3 py-4 text-xs text-[var(--text-muted)]">Searching...</p>}
+          {loading && <p className="px-3 py-4 text-xs text-[var(--text-muted)]">Buscando...</p>}
           {!loading && query.trim().length >= 2 && hits.length === 0 && (
-            <p className="px-3 py-4 text-xs text-[var(--text-muted)]">No matching keys found.</p>
+            <p className="px-3 py-4 text-xs text-[var(--text-muted)]">Nenhuma chave encontrada.</p>
           )}
           {hits.map((hit) => (
             <button

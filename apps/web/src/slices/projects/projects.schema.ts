@@ -1,12 +1,15 @@
 import { z } from "zod";
 
 export const createProjectSchema = z.object({
-  name: z.string().trim().min(2, "Project name must have at least 2 characters").max(80),
+  name: z.string().trim().min(2, "O nome do projeto deve ter pelo menos 2 caracteres").max(80),
   slug: z
     .string()
     .trim()
     .toLowerCase()
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must use lowercase letters, numbers, and hyphens")
+    .regex(
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+      "O slug deve usar apenas letras minúsculas, números e hifens"
+    )
     .min(2)
     .max(60),
   description: z.string().trim().max(240).optional().default("")
@@ -18,7 +21,7 @@ export const updateProjectSchema = z.object({
 });
 
 export const unlockProjectSchema = z.object({
-  password: z.string().min(1, "Password is required").max(128)
+  password: z.string().min(1, "A senha é obrigatória").max(128)
 });
 
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;

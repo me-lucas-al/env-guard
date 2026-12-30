@@ -1,9 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext, useContext, useEffect, useState } from "react";
-
-type ThemeMode = "dark" | "light";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { THEME_COOKIE_NAME, type ThemeMode } from "@/shared/theme/theme-cookie";
 
 interface ThemeContextValue {
   theme: ThemeMode;
@@ -21,26 +20,29 @@ function applyThemeClass(mode: ThemeMode): void {
   root.classList.add(mode);
 }
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<ThemeMode>("dark");
+function persistThemeCookie(mode: ThemeMode): void {
+  document.cookie = `${THEME_COOKIE_NAME}=${mode}; Path=/; Max-Age=31536000; SameSite=Lax`;
+}
 
-  useEffect(() => {
-    const saved = window.localStorage.getItem("env-guard-theme");
-    const initial: ThemeMode = saved === "light" ? "light" : "dark";
-    setTheme(initial);
-    applyThemeClass(initial);
-  }, []);
+export function ThemeProvider({
+  initialTheme = "dark",
+  children
+}: {
+  initialTheme?: ThemeMode;
+  children: ReactNode;
+}) {
+  const [theme, setTheme] = useState<ThemeMode>(initialTheme);
 
-  const toggleTheme = () => {
-    setTheme((current) => {
-      const next: ThemeMode = current === "dark" ? "light" : "dark";
-      applyThemeClass(next);
-      window.localStorage.setItem("env-guard-theme", next);
-      return next;
-    });
-  };
+  const toggleTheme = useCallback(() => {
+    const next: ThemeMode = theme === "dark" ? "light" : "dark";
+    applyThemeClass(next);
+    persistThemeCookie(next);
+    setTheme(next);
+  }, [theme]);
 
-  return <ThemeContext.Provider value={{ theme, toggleTheme }}>{children}</ThemeContext.Provider>;
+  const value = useMemo(() => ({ theme, toggleTheme }), [theme, toggleTheme]);
+
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme() {

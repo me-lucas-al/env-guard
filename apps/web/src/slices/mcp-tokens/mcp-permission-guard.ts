@@ -14,7 +14,7 @@ export async function assertEffectiveMcpPermissions(
   requiredEnv?: EnvironmentType
 ): Promise<void> {
   if (!effectiveScopes.includes(requiredScope)) {
-    const reason = `MCP token lacks effective '${requiredScope}' permission`;
+    const reason = `Token MCP sem permissão efetiva de '${requiredScope}'`;
     await recordMcpAccessDenied(auditRepository, {
       actorUserId,
       projectId: stored.projectId,
@@ -25,7 +25,7 @@ export async function assertEffectiveMcpPermissions(
     throw new ForbiddenError(reason);
   }
   if (requiredEnv && !effectiveEnvs.includes(requiredEnv)) {
-    const reason = `MCP token is not authorized for '${requiredEnv}'`;
+    const reason = `Token MCP não autorizado para o ambiente '${requiredEnv}'`;
     await recordMcpAccessDenied(auditRepository, {
       actorUserId,
       projectId: stored.projectId,

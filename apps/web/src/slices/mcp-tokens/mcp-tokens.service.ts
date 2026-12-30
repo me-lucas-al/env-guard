@@ -77,7 +77,7 @@ export class McpTokenService {
       actor.globalRole === "ADMIN"
     );
     if (!revoked) {
-      throw new NotFoundError("MCP token not found");
+      throw new NotFoundError("Token MCP não encontrado");
     }
     await this.auditRepository.recordEvent({
       actorUserId: actor.id,

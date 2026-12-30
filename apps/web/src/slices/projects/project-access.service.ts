@@ -17,7 +17,7 @@ export class ProjectAccessService {
   async requireProjectAccess(actor: AuthUser, slug: string): Promise<ResolvedProjectAccess> {
     const project = await this.projectRepository.findBySlug(slug);
     if (!project) {
-      throw new NotFoundError(`Project '${slug}' not found`);
+      throw new NotFoundError(`Projeto '${slug}' não encontrado`);
     }
 
     if (actor.globalRole === "ADMIN") {
@@ -26,7 +26,7 @@ export class ProjectAccessService {
 
     const membership = await this.projectRepository.findMembership(project.id, actor.id);
     if (!membership) {
-      throw new ForbiddenError("You do not have access to this project");
+      throw new ForbiddenError("Você não tem acesso a este projeto");
     }
 
     return {
@@ -42,10 +42,10 @@ export class ProjectAccessService {
     requireWrite: boolean
   ): void {
     if (!access.allowedEnvironments.includes(environment)) {
-      throw new ForbiddenError(`Access to '${environment}' environment is restricted`);
+      throw new ForbiddenError(`O acesso ao ambiente '${environment}' é restrito`);
     }
     if (requireWrite && access.role === "VIEWER") {
-      throw new ForbiddenError("Viewers cannot modify environment variables");
+      throw new ForbiddenError("Usuários VIEWER não podem alterar variáveis de ambiente");
     }
   }
 }

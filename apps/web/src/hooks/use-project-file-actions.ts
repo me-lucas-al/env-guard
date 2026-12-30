@@ -41,7 +41,7 @@ export function useProjectFileActions(args: FileActionsArgs) {
       const res = await createProjectEnvFile(args.slug, args.activeEnv, folderPath, fileName);
       await args.loadMetadata();
       args.setActiveFileId(res.file.id);
-      setNotice(`Added ${folderPath}/${fileName}.`);
+      setNotice(`Arquivo ${folderPath}/${fileName} adicionado.`);
     });
   };
 
@@ -49,20 +49,20 @@ export function useProjectFileActions(args: FileActionsArgs) {
     const valid = args.variables.filter((item) => item.key.trim().length > 0);
     return runFileMutation(
       (id) => saveProjectEnvVariables(args.slug, id, valid),
-      "Encrypted and saved new version."
+      "Nova versão criptografada e salva."
     );
   };
 
   const importRawToFile = (rawContent: string) =>
     runFileMutation(
       (id) => importProjectRawEnv(args.slug, id, rawContent),
-      "Imported and encrypted variables."
+      "Variáveis importadas e criptografadas."
     );
 
   const rollbackFile = (versionNumber: number) =>
     runFileMutation(
       (id) => rollbackProjectEnvVersion(args.slug, id, versionNumber),
-      `Restored snapshot v${versionNumber}.`
+      `Versão v${versionNumber} restaurada.`
     );
 
   const downloadExport = (format: "env" | "example") =>

@@ -1,27 +1,9 @@
 "use client";
 
+import { AUDIT_ACTIONS, AUDIT_SOURCE_OPTIONS } from "@/components/audit/audit-filter-options";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { ProjectSummaryDto } from "@/types/api";
-
-const AUDIT_ACTIONS = [
-  "MCP_SYNC",
-  "MCP_DIFF",
-  "MCP_PUSH",
-  "MCP_ACCESS_DENIED",
-  "ENV_FILE_CREATED",
-  "ENV_FILE_UPDATED",
-  "ENV_FILE_VIEWED",
-  "ENV_ROLLBACK",
-  "PROJECT_UNLOCKED",
-  "UNLOCK_FAILED",
-  "PROJECT_LOCKED",
-  "MCP_TOKEN_CREATED",
-  "MCP_TOKEN_REVOKED",
-  "USER_LOGIN",
-  "USER_REGISTERED",
-  "USER_ROLE_UPDATED"
-];
 
 interface AuditFiltersBarProps {
   projects: ProjectSummaryDto[];
@@ -49,24 +31,24 @@ export function AuditFiltersBar({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <div className="flex gap-1">
-        {(["ALL", "WEB", "MCP"] as const).map((option) => (
+        {AUDIT_SOURCE_OPTIONS.map((option) => (
           <Button
-            key={option}
+            key={option.value}
             size="sm"
-            variant={source === option ? "primary" : "outline"}
-            onClick={() => onChangeSource(option)}
+            variant={source === option.value ? "primary" : "outline"}
+            onClick={() => onChangeSource(option.value)}
           >
-            {option}
+            {option.label}
           </Button>
         ))}
       </div>
       <select
-        aria-label="Filter by project"
+        aria-label="Filtrar por projeto"
         value={projectSlug}
         onChange={(e) => onChangeProjectSlug(e.target.value)}
         className="h-8 rounded-md border bg-[var(--bg-subtle)] px-2.5 text-xs"
       >
-        <option value="">All projects</option>
+        <option value="">Todos os projetos</option>
         {projects.map((p) => (
           <option key={p.id} value={p.slug}>
             {p.slug}
@@ -74,12 +56,12 @@ export function AuditFiltersBar({
         ))}
       </select>
       <select
-        aria-label="Filter by action"
+        aria-label="Filtrar por ação"
         value={action}
         onChange={(e) => onChangeAction(e.target.value)}
         className="h-8 rounded-md border bg-[var(--bg-subtle)] px-2.5 text-xs font-mono"
       >
-        <option value="">All actions</option>
+        <option value="">Todas as ações</option>
         {AUDIT_ACTIONS.map((item) => (
           <option key={item} value={item}>
             {item}
@@ -87,11 +69,11 @@ export function AuditFiltersBar({
         ))}
       </select>
       <Input
-        aria-label="Filter by actor"
+        aria-label="Filtrar por ator"
         value={actor}
         onChange={(e) => onChangeActor(e.target.value)}
-        placeholder="Filter actor email or name..."
-        className="h-8 w-52 text-xs"
+        placeholder="Filtrar ator por e-mail ou nome..."
+        className="h-8 w-56 text-xs"
       />
     </div>
   );

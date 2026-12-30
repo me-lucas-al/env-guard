@@ -58,10 +58,10 @@ export class McpTokenVerifierService {
         projectId: stored.projectId,
         tokenPrefix: stored.tokenPrefix,
         environment: env,
-        reason: isExpired ? "Expired MCP token" : "Revoked MCP token"
+        reason: isExpired ? "Token MCP expirado" : "Token MCP revogado"
       });
       throw new UnauthorizedError(
-        isExpired ? "MCP token has expired" : "Invalid or revoked MCP token"
+        isExpired ? "Token MCP expirado" : "Token MCP inválido ou revogado"
       );
     }
     if (!owner) {
@@ -70,9 +70,9 @@ export class McpTokenVerifierService {
         projectId: stored.projectId,
         tokenPrefix: stored.tokenPrefix,
         environment: env,
-        reason: "Token owner account no longer exists"
+        reason: "Conta proprietária do token não existe mais"
       });
-      throw new UnauthorizedError("Token owner account no longer exists");
+      throw new UnauthorizedError("Conta proprietária do token não existe mais");
     }
 
     const access = await this.accessService.requireProjectAccess(owner, stored.projectSlug);

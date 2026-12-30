@@ -29,7 +29,7 @@ export class AuthService {
     if (!this.allowOpenRegistration) {
       const existingCount = await this.authRepository.countUsers();
       if (existingCount > 0) {
-        throw new ForbiddenError("Public registration is disabled");
+        throw new ForbiddenError("O cadastro público está desabilitado");
       }
     }
 
@@ -65,7 +65,7 @@ export class AuthService {
     if (!stored || !isPasswordValid) {
       this.loginRateLimiter.recordFailure(ipEmailKey);
       this.accountLoginRateLimiter.recordFailure(accountKey);
-      throw new UnauthorizedError("Invalid email or password");
+      throw new UnauthorizedError("E-mail ou senha inválidos");
     }
 
     this.loginRateLimiter.resetKey(ipEmailKey);

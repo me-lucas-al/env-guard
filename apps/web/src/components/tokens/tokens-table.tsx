@@ -17,16 +17,23 @@ export function TokensTable({ tokens, onRevokeToken }: TokensTableProps) {
       <table className="w-full text-left text-xs">
         <thead>
           <tr className="border-b bg-[var(--bg-subtle)] text-[var(--text-muted)]">
-            <th className="p-3">NAME</th>
-            <th className="p-3">PREFIX</th>
-            <th className="p-3">PROJECT</th>
-            <th className="p-3">ENVIRONMENTS</th>
-            <th className="p-3">SCOPES</th>
-            <th className="p-3">EXPIRES</th>
+            <th className="p-3">NOME</th>
+            <th className="p-3">PREFIXO</th>
+            <th className="p-3">PROJETO</th>
+            <th className="p-3">AMBIENTES</th>
+            <th className="p-3">ESCOPOS</th>
+            <th className="p-3">EXPIRA EM</th>
             <th className="p-3 text-right">STATUS</th>
           </tr>
         </thead>
         <tbody>
+          {tokens.length === 0 && (
+            <tr>
+              <td colSpan={7} className="p-6 text-center text-[var(--text-muted)]">
+                Nenhum token MCP emitido ainda.
+              </td>
+            </tr>
+          )}
           {tokens.map((token) => {
             const isExpired = new Date(token.expiresAt).getTime() <= Date.now();
             return (
@@ -47,17 +54,17 @@ export function TokensTable({ tokens, onRevokeToken }: TokensTableProps) {
                 </td>
                 <td className="p-3 font-mono">{token.scopes.join(", ")}</td>
                 <td className="p-3 font-mono text-[var(--text-secondary)]">
-                  {new Date(token.expiresAt).toLocaleDateString()}
+                  {new Date(token.expiresAt).toLocaleDateString("pt-BR")}
                 </td>
                 <td className="p-3 text-right">
                   {token.revokedAt ? (
-                    <Badge variant="production">Revoked</Badge>
+                    <Badge variant="production">Revogado</Badge>
                   ) : isExpired ? (
-                    <Badge variant="amber">Expired</Badge>
+                    <Badge variant="amber">Expirado</Badge>
                   ) : (
                     <Button size="sm" variant="danger" onClick={() => onRevokeToken(token.id)}>
                       <Ban className="h-3 w-3" />
-                      Revoke
+                      Revogar
                     </Button>
                   )}
                 </td>

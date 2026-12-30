@@ -8,7 +8,7 @@ export function mapErrorToHttpResponse(error: unknown): NextResponse {
       {
         error: {
           code: "VALIDATION_ERROR",
-          message: "Invalid request payload",
+          message: "Dados da requisição inválidos",
           details: error.flatten().fieldErrors
         }
       },
@@ -49,7 +49,7 @@ export function mapErrorToHttpResponse(error: unknown): NextResponse {
     {
       error: {
         code: "INTERNAL_ERROR",
-        message: "Unexpected internal server error"
+        message: "Erro interno inesperado do servidor"
       }
     },
     { status: 500 }

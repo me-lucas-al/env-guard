@@ -76,8 +76,8 @@ export function ProjectVaultWorkspace(props: ProjectVaultWorkspaceProps) {
         </>
       ) : (
         <Card className="p-8 text-center text-sm text-[var(--text-secondary)]">
-          Add a `.env` folder path above to start storing encrypted variables in{" "}
-          <span className="font-mono">{props.activeEnv}</span>.
+          Adicione uma pasta de <code className="font-mono">.env</code> acima para armazenar
+          variáveis criptografadas em <span className="font-mono">{props.activeEnv}</span>.
         </Card>
       )}
     </div>

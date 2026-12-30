@@ -28,7 +28,7 @@ export function EnvEditorToolbar({
           variant={mode === "table" ? "primary" : "ghost"}
           onClick={() => onSelectMode("table")}
         >
-          Table
+          Tabela
         </Button>
         {canWrite && (
           <Button
@@ -37,7 +37,7 @@ export function EnvEditorToolbar({
             onClick={() => onSelectMode("raw")}
           >
             <FileCode2 className="h-3.5 w-3.5" />
-            Raw .env / Import
+            .env bruto / Importar
           </Button>
         )}
       </div>
@@ -49,12 +49,12 @@ export function EnvEditorToolbar({
         </Button>
         <Button size="sm" variant="outline" onClick={() => onExportFile("env")}>
           <Download className="h-3.5 w-3.5" />
-          Export .env
+          Exportar .env
         </Button>
         {canWrite && mode === "table" && (
           <Button size="sm" onClick={onSaveTable} disabled={saving}>
             <Save className="h-3.5 w-3.5" />
-            {saving ? "Encrypting..." : "Save changes"}
+            {saving ? "Criptografando..." : "Salvar alterações"}
           </Button>
         )}
       </div>

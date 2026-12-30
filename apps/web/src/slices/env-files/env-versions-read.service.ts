@@ -35,7 +35,7 @@ export class EnvVersionsReadService {
     const access = await this.accessService.requireProjectAccess(actor, slug);
     const file = await this.fileRepository.findFileById(fileId, access.project.id);
     if (!file) {
-      throw new NotFoundError("Env file not found");
+      throw new NotFoundError("Arquivo .env não encontrado");
     }
     this.accessService.assertEnvironmentAccess(access, file.environment, false);
     await this.unlockGuard.assertProjectUnlocked(actor.id, access.project.id, unlockToken);

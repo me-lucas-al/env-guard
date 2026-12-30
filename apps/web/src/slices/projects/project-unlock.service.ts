@@ -43,7 +43,7 @@ export class ProjectUnlockService {
         action: "UNLOCK_FAILED",
         metadata: { slug }
       });
-      throw new UnauthorizedError("Incorrect password");
+      throw new UnauthorizedError("Senha incorreta");
     }
 
     this.rateLimiter.resetKey(rateKey);
