@@ -28,7 +28,7 @@ Valores de secrets e snapshots históricos nunca são gravados em texto claro no
    - `length`: `32` bytes (zerada em memória em bloco `finally` imediatamente após uso)
 3. **Cifragem Autenticada por Secret:** Cada valor de variável e cada snapshot de versão é cifrado com **AES-256-GCM** (`authTagLength: 16`):
    - IV aleatório de 96 bits (12 bytes) gerado com `crypto.randomBytes(12)`
-   - *Additional Authenticated Data* (`AAD`) vinculado a `<projectId>:<context>` (impede troca de ciphertext entre chaves ou projetos)
+   - *Additional Authenticated Data* (`AAD`) vinculado estritamente a `<projectId>:var:<fileId>:<key>` para variáveis e `<projectId>:snap:<fileId>:v<version>` para snapshots (impede troca de ciphertext entre variáveis, snapshots, chaves ou projetos sem risco de colisão)
    - Tag de autenticação obrigatória de 128 bits (`authTag`, 16 bytes validados explicitamente na decifragem para bloquear ataques de tag truncada)
 
 Qualquer adulteração no ciphertext, IV, tag de autenticação, nome da chave ou ID do projeto faz a decifragem falhar imediatamente.
@@ -80,3 +80,25 @@ Restrições por ambiente (`allowedEnvironments`, ex.: `["development", "staging
 - Os valores dos secrets aparecem mascarados (`••••••••••••`) por padrão e voltam automaticamente ao estado oculto 15 segundos após revelação.
 - A busca global (`GET /api/search`) filtra `(projectId, allowedEnvironments)` diretamente no SQL com escape de wildcards `LIKE` (`%`, `_`, `\`), consultando apenas nomes de chaves (`env_variables.key`) sem nunca decifrar valores.
 - As respostas de erro utilizam payloads estruturados `AppError` e nunca expõem secrets, hashes de senha ou a chave mestra.
+- Proteção contra CSRF (`middleware.ts` validando `Origin`/`Sec-Fetch-Site`), `Content-Type: application/json` obrigatório (`415`), limites de tamanho de payload (`413`) e headers de segurança (`CSP`, `X-Frame-Options: DENY`, `HSTS`, `nosniff`, `Referrer-Policy`).
+
+---
+
+## 7. Atualização / Migração de Segurança
+
+Ao atualizar uma instância existente que possua variáveis ou snapshots cifrados no formato AAD legado (`<fileId>:<key>` / `<fileId>:v<N>`), execute **antes de iniciar a versão nova**:
+
+1. **Realize backup do PostgreSQL:**
+
+```bash
+pg_dump "$DATABASE_URL" > env-guard-backup-$(date +%Y%m%d).sql
+```
+
+2. **Atualize o schema e execute a re-cifragem atômica de AAD (idempotente e transacional):**
+
+```bash
+pnpm db:push
+pnpm --filter @env-guard/web db:migrate-aad
+```
+
+Sem a execução prévia desse comando, secrets legados falharão na validação de tag GCM porque o fallback de contexto legado foi removido para eliminar qualquer possibilidade de colisão entre variáveis e snapshots.

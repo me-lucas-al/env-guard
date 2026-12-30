@@ -77,7 +77,7 @@ openssl rand -hex 32
 (Ou com Node.js: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.)
 
 - **`ALLOW_REGISTRATION`** (padrão `false`): o primeiro cadastro sempre cria o administrador inicial (`ADMIN`) de forma atômica. Depois do primeiro usuário, novos registros públicos ficam bloqueados por padrão; defina `ALLOW_REGISTRATION=true` apenas se quiser liberar auto-cadastro aberto.
-- **`TRUST_PROXY`** (padrão `false`) e **`TRUSTED_PROXY_HOPS`** (padrão `1`): mantenha `false` sem proxy reverso confiável para impedir falsificação de `X-Forwarded-For`; quando atrás de proxy confiável, habilite `TRUST_PROXY=true` e ajuste `TRUSTED_PROXY_HOPS`.
+- **`TRUST_PROXY`** (padrão `false`) e **`TRUSTED_PROXY_HOPS`** (padrão `1`): **ative `TRUST_PROXY=true` apenas quando a aplicação estiver atrás de um proxy reverso confiável** (Nginx, Traefik, Cloudflare, ALB) que sobrescreve/anexa `X-Forwarded-For`. Em acesso direto sem proxy confiável, mantenha `TRUST_PROXY=false` para impedir falsificação de IP nos limitadores de taxa.
 
 ### 2. Subir PostgreSQL e Aplicar o Schema
 
@@ -100,6 +100,27 @@ Abra `http://localhost:3000`, crie sua primeira conta (o primeiro usuário receb
 ```bash
 docker compose up --build
 ```
+
+---
+
+## Atualização / Migração de Segurança
+
+Se você já possui uma instalação anterior do **Env Guard** com secrets gravados no PostgreSQL antes da introdução dos prefixos de contexto AAD (`var:` / `snap:`) e da expiração obrigatória em `mcp_tokens`:
+
+1. **Faça backup completo do banco antes de atualizar:**
+
+```bash
+pg_dump "$DATABASE_URL" > env-guard-backup-$(date +%Y%m%d).sql
+```
+
+2. **Aplique o schema atualizado e execute a migração transacional de AAD antes de subir a nova versão da aplicação:**
+
+```bash
+pnpm db:push
+pnpm --filter @env-guard/web db:migrate-aad
+```
+
+> O script `db:migrate-aad` roda dentro de uma única transação PostgreSQL e é **idempotente**: registros já cifrados com `var:` / `snap:` são ignorados sem alteração, permitindo reexecução segura. Sem esta etapa, secrets gravados no formato AAD legado não poderão ser decifrados pela versão nova.
 
 ---
 
