@@ -12,6 +12,8 @@
   "dependencies": {
     "@env-guard/crypto": "workspace:*",
     "@env-guard/db": "workspace:*",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
     "argon2": "^0.43.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
