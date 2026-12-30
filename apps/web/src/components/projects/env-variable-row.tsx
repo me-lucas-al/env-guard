@@ -22,6 +22,7 @@ export function EnvVariableRow({ variable, canWrite, onUpdate, onRemove }: EnvVa
         <Input
           value={variable.key}
           disabled={!canWrite}
+          autoComplete="off"
           className="font-mono text-xs text-[var(--accent-primary)]"
           placeholder="CHAVE_VARIAVEL"
           onChange={(e) => onUpdate({ ...variable, key: e.target.value })}
@@ -32,6 +33,7 @@ export function EnvVariableRow({ variable, canWrite, onUpdate, onRemove }: EnvVa
           type={revealed ? "text" : "password"}
           value={variable.value}
           disabled={!canWrite}
+          autoComplete="off"
           className="font-mono text-xs"
           placeholder="valor_secreto"
           onChange={(e) => onUpdate({ ...variable, value: e.target.value })}
@@ -41,6 +43,7 @@ export function EnvVariableRow({ variable, canWrite, onUpdate, onRemove }: EnvVa
         <Input
           value={variable.description}
           disabled={!canWrite}
+          autoComplete="off"
           className="text-xs"
           placeholder="Nota opcional"
           onChange={(e) => onUpdate({ ...variable, description: e.target.value })}
@@ -67,7 +70,7 @@ export function EnvVariableRow({ variable, canWrite, onUpdate, onRemove }: EnvVa
             aria-label="Copiar valor"
           >
             {copied ? (
-              <Check className="h-3.5 w-3.5 text-emerald-400" />
+              <Check className="h-3.5 w-3.5 text-[var(--notice-success-text)]" />
             ) : (
               <Copy className="h-3.5 w-3.5" />
             )}
@@ -81,7 +84,7 @@ export function EnvVariableRow({ variable, canWrite, onUpdate, onRemove }: EnvVa
               title="Remover"
               aria-label="Remover variável"
             >
-              <Trash2 className="h-3.5 w-3.5 text-rose-400" />
+              <Trash2 className="h-3.5 w-3.5 text-[var(--notice-error-text)]" />
             </Button>
           )}
         </div>

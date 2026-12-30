@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useCreateTokenForm } from "@/hooks/use-create-token-form";
+import { formatEnvironmentLabel } from "@/shared/lib/env-display";
 import type { ProjectSummaryDto } from "@/types/api";
 
 interface CreateTokenFormProps {
@@ -22,6 +23,7 @@ export function CreateTokenForm({ projects, onTokenCreated }: CreateTokenFormPro
         <div className="grid gap-3 md:grid-cols-4">
           <Input
             placeholder="Nome do token"
+            autoComplete="off"
             value={form.name}
             onChange={(e) => form.setName(e.target.value)}
             required
@@ -50,6 +52,7 @@ export function CreateTokenForm({ projects, onTokenCreated }: CreateTokenFormPro
           </select>
           <Input
             type="password"
+            autoComplete="current-password"
             placeholder="Senha da conta (se o cofre estiver bloqueado)"
             value={form.password}
             onChange={(e) => form.setPassword(e.target.value)}
@@ -64,7 +67,7 @@ export function CreateTokenForm({ projects, onTokenCreated }: CreateTokenFormPro
                 checked={form.envs.includes(env)}
                 onChange={() => form.toggleEnv(env)}
               />
-              {env}
+              {formatEnvironmentLabel(env)}
             </label>
           ))}
           {form.canGrantWrite && (
@@ -78,7 +81,9 @@ export function CreateTokenForm({ projects, onTokenCreated }: CreateTokenFormPro
             </label>
           )}
         </div>
-        {form.errorMessage && <p className="text-xs text-rose-400">{form.errorMessage}</p>}
+        {form.errorMessage && (
+          <p className="text-xs font-medium text-[var(--notice-error-text)]">{form.errorMessage}</p>
+        )}
         <Button type="submit" size="sm" disabled={form.submitting || !form.selected}>
           <KeyRound className="h-3.5 w-3.5" />
           {form.submitting ? "Gerando..." : "Criar token MCP"}
