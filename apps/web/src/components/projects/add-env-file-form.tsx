@@ -51,7 +51,7 @@ export function AddEnvFileForm({ environment, onCreateFile }: AddEnvFileFormProp
           value={fileName}
           onChange={(e) => setFileName(e.target.value)}
           placeholder="Arquivo (ex.: .env.local)"
-          className="h-8 w-44 font-mono text-xs"
+          className="h-8 w-48 font-mono text-xs"
           required
         />
       </label>
