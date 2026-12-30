@@ -31,17 +31,25 @@ O **Env Guard** é um cofre web seguro para armazenar, organizar, versionar e si
 | `--bg-surface` | `#131210` | `#FFFFFF` | Sidebar, cards, modais e painéis elevados |
 | `--bg-subtle` | `#1B1917` | `#F5F5F4` | Campos de texto, editor `.env`, fundo de hover |
 | `--border-hairline` | `#292524` | `#E7E5E4` | Bordas sutis `1px` (Warm Stone) |
-| `--accent-primary` | `#F59E0B` | `#D97706` | Botão primário, ícone de chave/cofre, foco |
-| `--accent-hover` | `#D97706` | `#B45309` | Estado hover de ações primárias |
-| `--accent-muted` | `rgba(245,158,11,0.12)` | `rgba(217,119,6,0.10)` | Highlight de item ativo, badges Amber |
+| `--accent-primary` | `#F59E0B` | `#B45309` | Botão primário, ícone de chave/cofre, foco |
+| `--accent-hover` | `#D97706` | `#92400E` | Estado hover de ações primárias |
+| `--accent-foreground` | `#0C0A09` | `#FFFFFF` | Texto sobre botões/ações primárias (`--accent-primary`) |
+| `--accent-muted` | `rgba(245,158,11,0.12)` | `rgba(180,83,9,0.12)` | Highlight de item ativo, superfícies de destaque Amber |
 | `--text-primary` | `#F5F5F4` | `#1C1917` | Títulos, labels principais |
-| `--text-secondary` | `#A8A29E` | `#57534E` | Descrições, subtítulos, metadados |
-| `--text-muted` | `#78716C` | `#A8A29E` | Placeholders, timestamps, dicas |
-| `--status-dev` | `#38BDF8` | `#0284C7` | Badge ambiente `Development` |
-| `--status-staging` | `#F59E0B` | `#D97706` | Badge ambiente `Staging` |
-| `--status-prod` | `#F43F5E` | `#E11D48` | Badge ambiente `Production` (alerta de risco) |
-| `--status-verified` | `#10B981` | `#059669` | Status cifrado / sincronização bem-sucedida |
-| `--status-danger` | `#EF4444` | `#DC2626` | Erros, revogação, exclusão |
+| `--text-secondary` | `#A8A29E` | `#44403C` | Descrições, subtítulos, metadados |
+| `--text-muted` | `#78716C` | `#66615C` | Placeholders, timestamps, dicas |
+| `--status-dev` | `#38BDF8` | `#0369A1` | Aba e badge ambiente `Desenvolvimento` (`development`) |
+| `--status-staging` | `#F59E0B` | `#92400E` | Aba e badge ambiente `Homologação` (`staging`) |
+| `--status-prod` | `#F43F5E` | `#BE123C` | Aba, badge e alerta ambiente `Produção` (`production`) |
+| `--status-verified` | `#10B981` | `#065F46` | Status cifrado / sincronização bem-sucedida |
+| `--status-danger` | `#EF4444` | `#B91C1C` | Erros, revogação, exclusão |
+| `--badge-amber-text` | `#FBBF24` | `#92400E` | Texto de badges Amber (`ADMIN`, `MCP`, expirado) e aviso de token |
+| `--badge-amber-bg` | `rgba(245,158,11,0.14)` | `rgba(217,119,6,0.16)` | Fundo de badges e banners Amber |
+| `--badge-amber-border` | `rgba(245,158,11,0.35)` | `rgba(180,83,9,0.40)` | Borda de badges e banners Amber |
+| `--notice-success-text` | `#34D399` | `#065F46` | Texto de banners de sucesso, pílula `Desbloqueado` e diff `+chave` |
+| `--notice-error-text` | `#FB7185` | `#9F1239` | Texto de banners de erro, eventos negados e diff `-chave` |
+
+> **Nota de acessibilidade:** Ajustado para contraste WCAG AA (`>= 4.5:1` em texto) nos dois temas. No tema claro: botão primário (`#FFFFFF` sobre `#B45309` = **5.02:1**, hover `#92400E` = **7.09:1**), badge `ADMIN` (`#92400E` sobre `--badge-amber-bg` = **5.97:1**), banner de sucesso (`#065F46` sobre tint verde = **6.25:1**), banner de erro (`#9F1239` sobre tint rosa = **6.42:1**), aba/badge `Homologação` (`#92400E` = **5.26:1** / **5.86:1**), badge `verified` (`#065F46` sobre `#F5F5F4` = **5.88:1**) e `--text-muted` (`#66615C` sobre `#FFFFFF` = **6.12:1**).
 
 ### 2.3 Tipografia
 
