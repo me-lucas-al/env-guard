@@ -21,3 +21,12 @@ export function getSessionTtlMs(): number {
 export function isOpenRegistrationEnabled(): boolean {
   return process.env.ALLOW_REGISTRATION?.trim().toLowerCase() === "true";
 }
+
+export function isTrustProxyEnabled(): boolean {
+  return process.env.TRUST_PROXY?.trim().toLowerCase() === "true";
+}
+
+export function getTrustedProxyHops(): number {
+  const raw = Number(process.env.TRUSTED_PROXY_HOPS ?? "1");
+  return Number.isInteger(raw) && raw > 0 ? raw : 1;
+}

@@ -7,7 +7,7 @@ import type { ProjectsService } from "@/slices/projects/projects.service";
 
 const KEY = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
-describe("Audit environment scoping and collision-free AAD prefixes", () => {
+describe("Audit environment scoping and strict collision-free AAD prefixes", () => {
   it("hides production audit events from development-only VIEWER", async () => {
     const auditRepo: AuditRepository = {
       recordEvent: async () => {},
@@ -44,10 +44,10 @@ describe("Audit environment scoping and collision-free AAD prefixes", () => {
       { id: "u2", name: "V", email: "v@x", globalRole: "VIEWER" },
       {}
     );
-    expect(visible.map((e) => e.id)).toEqual(["2"]);
+    expect(visible.map((event) => event.id)).toEqual(["2"]);
   });
 
-  it("isolates variable 'v1' AAD from snapshot 'v1' AAD with legacy decrypt fallback", () => {
+  it("strictly isolates variable 'v1' AAD from snapshot 'v1' and rejects legacy unprefixed AAD", () => {
     const cipher = new HkdfAesGcmCipher(KEY);
     const mapper = new EnvCryptoMapper(cipher);
     const [varEnc] = mapper.encryptVariables("p1", "f1", [
@@ -78,7 +78,7 @@ describe("Audit environment scoping and collision-free AAD prefixes", () => {
     ).toHaveLength(1);
 
     const legacy = cipher.encryptSecret("old-secret", "p1", "f1:LEGACY");
-    expect(
+    expect(() =>
       mapper.decryptVariables("p1", "f1", [
         {
           id: "v-old",
@@ -88,7 +88,7 @@ describe("Audit environment scoping and collision-free AAD prefixes", () => {
           authTag: legacy.authTag,
           description: ""
         }
-      ])[0]?.value
-    ).toBe("old-secret");
+      ])
+    ).toThrow();
   });
 });

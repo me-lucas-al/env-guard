@@ -22,6 +22,7 @@ export function buildInfrastructure() {
   const tokenGenerator = new Sha256TokenGenerator();
   const envelopeCipher = new HkdfAesGcmCipher(getMasterKeyHex());
   const loginRateLimiter = new SlidingWindowRateLimiter(5, 5 * 60 * 1000);
+  const accountLoginRateLimiter = new SlidingWindowRateLimiter(20, 15 * 60 * 1000);
   const registerRateLimiter = new SlidingWindowRateLimiter(5, 15 * 60 * 1000);
   const unlockRateLimiter = new SlidingWindowRateLimiter(5, 5 * 60 * 1000);
   const mcpRateLimiter = new SlidingWindowRateLimiter(20, 5 * 60 * 1000);
@@ -47,6 +48,7 @@ export function buildInfrastructure() {
     passwordHasher,
     tokenGenerator,
     loginRateLimiter,
+    accountLoginRateLimiter,
     registerRateLimiter,
     unlockRateLimiter,
     mcpRateLimiter,

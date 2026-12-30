@@ -15,12 +15,13 @@ export class AuthService {
     private readonly passwordHasher: PasswordHasher,
     private readonly sessionIssuer: SessionIssuerService,
     private readonly loginRateLimiter: RateLimiter,
+    private readonly accountLoginRateLimiter: RateLimiter,
     private readonly registerRateLimiter: RateLimiter,
     private readonly auditRepository: AuditRepository,
     private readonly allowOpenRegistration: boolean
   ) {}
 
-  async registerUser(input: RegisterInput, clientIp = "unknown"): Promise<AuthenticatedSession> {
+  async registerUser(input: RegisterInput, clientIp = "direct"): Promise<AuthenticatedSession> {
     const rateKey = `register:${clientIp}`;
     this.registerRateLimiter.assertAllowed(rateKey);
     this.registerRateLimiter.recordFailure(rateKey);
@@ -51,20 +52,24 @@ export class AuthService {
     return this.sessionIssuer.issueSession(user);
   }
 
-  async authenticateUser(input: LoginInput, clientIp = "unknown"): Promise<AuthenticatedSession> {
-    const rateKey = `login:${clientIp}:${input.email}`;
-    this.loginRateLimiter.assertAllowed(rateKey);
+  async authenticateUser(input: LoginInput, clientIp = "direct"): Promise<AuthenticatedSession> {
+    const ipEmailKey = `login:${clientIp}:${input.email}`;
+    const accountKey = `login-account:${input.email}`;
+    this.loginRateLimiter.assertAllowed(ipEmailKey);
+    this.accountLoginRateLimiter.assertAllowed(accountKey);
 
     const stored = await this.authRepository.findUserByEmail(input.email);
     const candidateHash = stored ? stored.passwordHash : DUMMY_ARGON2_HASH;
     const isPasswordValid = await this.passwordHasher.verifyPassword(input.password, candidateHash);
 
     if (!stored || !isPasswordValid) {
-      this.loginRateLimiter.recordFailure(rateKey);
+      this.loginRateLimiter.recordFailure(ipEmailKey);
+      this.accountLoginRateLimiter.recordFailure(accountKey);
       throw new UnauthorizedError("Invalid email or password");
     }
 
-    this.loginRateLimiter.resetKey(rateKey);
+    this.loginRateLimiter.resetKey(ipEmailKey);
+    this.accountLoginRateLimiter.resetKey(accountKey);
     const user: AuthUser = {
       id: stored.id,
       name: stored.name,

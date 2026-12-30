@@ -77,6 +77,7 @@ openssl rand -hex 32
 (Ou com Node.js: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.)
 
 - **`ALLOW_REGISTRATION`** (padrão `false`): o primeiro cadastro sempre cria o administrador inicial (`ADMIN`) de forma atômica. Depois do primeiro usuário, novos registros públicos ficam bloqueados por padrão; defina `ALLOW_REGISTRATION=true` apenas se quiser liberar auto-cadastro aberto.
+- **`TRUST_PROXY`** (padrão `false`) e **`TRUSTED_PROXY_HOPS`** (padrão `1`): mantenha `false` sem proxy reverso confiável para impedir falsificação de `X-Forwarded-For`; quando atrás de proxy confiável, habilite `TRUST_PROXY=true` e ajuste `TRUSTED_PROXY_HOPS`.
 
 ### 2. Subir PostgreSQL e Aplicar o Schema
 

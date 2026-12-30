@@ -21,6 +21,7 @@ function buildContainer() {
     infra.passwordHasher,
     sessionIssuer,
     infra.loginRateLimiter,
+    infra.accountLoginRateLimiter,
     infra.registerRateLimiter,
     infra.auditRepository,
     isOpenRegistrationEnabled()
