@@ -17,16 +17,17 @@ export function CreateTokenForm({ projects, onTokenCreated }: CreateTokenFormPro
 
   return (
     <Card className="p-5">
-      <h2 className="mb-3 text-sm font-semibold">Generate Scoped MCP Token</h2>
+      <h2 className="mb-3 text-sm font-semibold">Gerar token MCP com escopo</h2>
       <form onSubmit={form.issueToken} className="space-y-4">
         <div className="grid gap-3 md:grid-cols-4">
           <Input
-            placeholder="Token label"
+            placeholder="Nome do token"
             value={form.name}
             onChange={(e) => form.setName(e.target.value)}
             required
           />
           <select
+            aria-label="Projeto do token"
             value={form.selected?.slug ?? ""}
             onChange={(e) => form.selectProject(e.target.value)}
             className="h-9 rounded-md border bg-[var(--bg-subtle)] px-3 text-sm"
@@ -38,24 +39,24 @@ export function CreateTokenForm({ projects, onTokenCreated }: CreateTokenFormPro
             ))}
           </select>
           <select
-            aria-label="Token expiration"
+            aria-label="Validade do token"
             value={form.expiresInDays}
             onChange={(e) => form.setExpiresInDays(Number(e.target.value))}
             className="h-9 rounded-md border bg-[var(--bg-subtle)] px-3 text-sm"
           >
-            <option value={7}>Expires in 7 days</option>
-            <option value={30}>Expires in 30 days</option>
-            <option value={90}>Expires in 90 days</option>
+            <option value={7}>Expira em 7 dias</option>
+            <option value={30}>Expira em 30 dias</option>
+            <option value={90}>Expira em 90 dias</option>
           </select>
           <Input
             type="password"
-            placeholder="Account password (if vault locked)"
+            placeholder="Senha da conta (se o cofre estiver bloqueado)"
             value={form.password}
             onChange={(e) => form.setPassword(e.target.value)}
           />
         </div>
         <div className="flex flex-wrap items-center gap-4 text-xs">
-          <span className="font-medium text-[var(--text-secondary)]">Environments:</span>
+          <span className="font-medium text-[var(--text-secondary)]">Ambientes:</span>
           {form.allowedEnvs.map((env) => (
             <label key={env} className="inline-flex items-center gap-1.5">
               <input
@@ -73,14 +74,14 @@ export function CreateTokenForm({ projects, onTokenCreated }: CreateTokenFormPro
                 checked={form.allowWrite}
                 onChange={(e) => form.setAllowWrite(e.target.checked)}
               />
-              Allow push (write scope)
+              Permitir envio (escopo write)
             </label>
           )}
         </div>
         {form.errorMessage && <p className="text-xs text-rose-400">{form.errorMessage}</p>}
         <Button type="submit" size="sm" disabled={form.submitting || !form.selected}>
           <KeyRound className="h-3.5 w-3.5" />
-          {form.submitting ? "Generating..." : "Create MCP Token"}
+          {form.submitting ? "Gerando..." : "Criar token MCP"}
         </Button>
       </form>
     </Card>

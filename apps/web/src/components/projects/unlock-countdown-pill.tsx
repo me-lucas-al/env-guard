@@ -47,11 +47,11 @@ export function UnlockCountdownPill({ expiresAt, onLockNow, onExpired }: UnlockC
     <div className="flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1">
       <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
       <span className="font-mono text-xs text-emerald-400">
-        Unlocked · {formatRemaining(remainingMs)}
+        Desbloqueado · {formatRemaining(remainingMs)}
       </span>
       <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={onLockNow}>
         <Lock className="h-3 w-3" />
-        Lock now
+        Bloquear agora
       </Button>
     </div>
   );

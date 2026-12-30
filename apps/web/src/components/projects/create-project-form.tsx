@@ -46,7 +46,7 @@ export function CreateProjectForm({ onProjectCreated }: CreateProjectFormProps) 
       setDescription("");
       onProjectCreated();
     } catch (error) {
-      setErrorMessage(error instanceof ClientApiError ? error.message : "Failed to create project");
+      setErrorMessage(error instanceof ClientApiError ? error.message : "Falha ao criar o projeto");
     } finally {
       setSaving(false);
     }
@@ -54,29 +54,29 @@ export function CreateProjectForm({ onProjectCreated }: CreateProjectFormProps) 
 
   return (
     <Card className="p-5">
-      <h2 className="mb-3 text-sm font-semibold">New Project Vault</h2>
+      <h2 className="mb-3 text-sm font-semibold">Novo cofre de projeto</h2>
       <form onSubmit={submitProject} className="grid gap-3 md:grid-cols-4">
         <Input
-          placeholder="Project name (e.g. Star API)"
+          placeholder="Nome do projeto (ex.: Star API)"
           value={name}
           onChange={(e) => updateProjectName(e.target.value)}
           required
         />
         <Input
-          placeholder="slug (e.g. star-api)"
+          placeholder="slug (ex.: star-api)"
           className="font-mono text-xs"
           value={slug}
           onChange={(e) => setSlug(e.target.value)}
           required
         />
         <Input
-          placeholder="Short description"
+          placeholder="Descrição curta"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
         <Button type="submit" disabled={saving}>
           <Plus className="h-4 w-4" />
-          {saving ? "Creating..." : "Create vault"}
+          {saving ? "Criando..." : "Criar cofre"}
         </Button>
       </form>
       {errorMessage && <p className="mt-2 text-xs text-rose-400">{errorMessage}</p>}

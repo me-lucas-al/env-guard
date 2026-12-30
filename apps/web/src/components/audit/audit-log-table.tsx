@@ -38,20 +38,20 @@ export function AuditLogTable({ logs }: AuditLogTableProps) {
       <table className="w-full text-left text-xs">
         <thead>
           <tr className="border-b bg-[var(--bg-subtle)] text-[var(--text-muted)]">
-            <th className="p-3">TIMESTAMP</th>
-            <th className="p-3">SOURCE</th>
-            <th className="p-3">ACTION</th>
-            <th className="p-3">ACTOR</th>
-            <th className="p-3">PROJECT</th>
-            <th className="p-3">ENV</th>
-            <th className="p-3">FILE / DETAIL</th>
+            <th className="p-3">DATA/HORA</th>
+            <th className="p-3">ORIGEM</th>
+            <th className="p-3">AÇÃO</th>
+            <th className="p-3">ATOR</th>
+            <th className="p-3">PROJETO</th>
+            <th className="p-3">AMBIENTE</th>
+            <th className="p-3">ARQUIVO / DETALHE</th>
           </tr>
         </thead>
         <tbody>
           {logs.length === 0 && (
             <tr>
               <td colSpan={7} className="p-6 text-center text-[var(--text-muted)]">
-                No audit events match the selected filters.
+                Nenhum evento de auditoria corresponde aos filtros selecionados.
               </td>
             </tr>
           )}
@@ -62,7 +62,7 @@ export function AuditLogTable({ logs }: AuditLogTableProps) {
             return (
               <tr key={entry.id} className="border-b last:border-0">
                 <td className="p-3 font-mono text-[var(--text-muted)]">
-                  {new Date(entry.createdAt).toLocaleString()}
+                  {new Date(entry.createdAt).toLocaleString("pt-BR")}
                 </td>
                 <td className="p-3">
                   <Badge variant={entry.source === "MCP" ? "amber" : "neutral"}>
@@ -72,7 +72,7 @@ export function AuditLogTable({ logs }: AuditLogTableProps) {
                 <td className={`p-3 font-mono font-medium ${isDenied ? "text-rose-400" : ""}`}>
                   {entry.action}
                 </td>
-                <td className="p-3">{entry.actorEmail ?? "System"}</td>
+                <td className="p-3">{entry.actorEmail ?? "Sistema"}</td>
                 <td className="p-3 font-mono text-[var(--text-secondary)]">
                   {entry.projectSlug ?? "—"}
                 </td>

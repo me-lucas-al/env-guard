@@ -26,7 +26,7 @@ export function VaultUnlockGate({ projectName, projectSlug, onUnlock }: VaultUnl
       await onUnlock(password);
       setPassword("");
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Failed to unlock project");
+      setErrorMessage(error instanceof Error ? error.message : "Falha ao desbloquear o projeto");
     } finally {
       setSubmitting(false);
     }
@@ -39,17 +39,17 @@ export function VaultUnlockGate({ projectName, projectSlug, onUnlock }: VaultUnl
           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-amber-500/30 bg-[var(--accent-muted)] text-[var(--accent-primary)]">
             <KeyRound className="h-6 w-6" />
           </div>
-          <h2 className="text-lg font-bold tracking-tight">Unlock {projectName}</h2>
+          <h2 className="text-lg font-bold tracking-tight">Desbloquear {projectName}</h2>
           <p className="mt-1 font-mono text-xs text-[var(--text-muted)]">{projectSlug}</p>
           <p className="mt-2 text-xs text-[var(--text-secondary)]">
-            Confirm your account password (Argon2id) to open a 10-minute vault session.
+            Confirme a senha da sua conta (Argon2id) para abrir uma sessão do cofre por 10 minutos.
           </p>
         </div>
 
         <form onSubmit={submitUnlock} className="space-y-4">
           <Input
             type="password"
-            placeholder="Enter your account password"
+            placeholder="Digite a senha da sua conta"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoFocus
@@ -62,7 +62,7 @@ export function VaultUnlockGate({ projectName, projectSlug, onUnlock }: VaultUnl
           )}
           <Button type="submit" className="w-full" disabled={submitting}>
             <Lock className="h-4 w-4" />
-            {submitting ? "Verifying Argon2id..." : "Unlock Vault"}
+            {submitting ? "Verificando Argon2id..." : "Desbloquear cofre"}
           </Button>
         </form>
       </Card>

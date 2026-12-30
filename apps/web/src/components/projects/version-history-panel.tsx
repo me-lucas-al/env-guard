@@ -17,7 +17,7 @@ export function VersionHistoryPanel({ versions, canWrite, onRollback }: VersionH
     <Card className="p-4">
       <div className="mb-3 flex items-center gap-2">
         <History className="h-4 w-4 text-[var(--accent-primary)]" />
-        <h3 className="text-sm font-semibold">Version History & Key Diff</h3>
+        <h3 className="text-sm font-semibold">Histórico de versões e diff de chaves</h3>
       </div>
 
       <div className="space-y-2">
@@ -30,10 +30,11 @@ export function VersionHistoryPanel({ versions, canWrite, onRollback }: VersionH
               <div className="flex items-center gap-2">
                 <Badge variant={index === 0 ? "verified" : "neutral"}>v{item.versionNumber}</Badge>
                 <span className="text-[var(--text-secondary)]">
-                  {item.createdByName ?? "System"} · {new Date(item.createdAt).toLocaleString()}
+                  {item.createdByName ?? "Sistema"} ·{" "}
+                  {new Date(item.createdAt).toLocaleString("pt-BR")}
                 </span>
                 <span className="font-mono text-[var(--text-muted)]">
-                  {item.variableCount} keys
+                  {item.variableCount === 1 ? "1 chave" : `${item.variableCount} chaves`}
                 </span>
               </div>
               <div className="flex flex-wrap gap-1 font-mono text-[11px]">
@@ -58,13 +59,13 @@ export function VersionHistoryPanel({ versions, canWrite, onRollback }: VersionH
             {canWrite && index > 0 && (
               <Button size="sm" variant="outline" onClick={() => onRollback(item.versionNumber)}>
                 <RotateCcw className="h-3.5 w-3.5" />
-                Rollback
+                Restaurar
               </Button>
             )}
           </div>
         ))}
         {versions.length === 0 && (
-          <p className="text-xs text-[var(--text-muted)]">No version snapshots yet.</p>
+          <p className="text-xs text-[var(--text-muted)]">Nenhuma versão registrada ainda.</p>
         )}
       </div>
     </Card>

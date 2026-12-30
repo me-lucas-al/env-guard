@@ -19,7 +19,7 @@ export function useVaultActionRunner(onVaultLocked: () => void) {
         onVaultLocked();
         return false;
       }
-      setErrorMessage(error instanceof ClientApiError ? error.message : "Operation failed");
+      setErrorMessage(error instanceof ClientApiError ? error.message : "Falha na operação");
       return false;
     } finally {
       setSaving(false);

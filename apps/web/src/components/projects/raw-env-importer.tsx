@@ -31,7 +31,7 @@ export function RawEnvImporter({
       {canWrite && (
         <Button size="sm" onClick={onApplyImport} disabled={saving}>
           <Upload className="h-3.5 w-3.5" />
-          {saving ? "Importing..." : "Import & encrypt .env"}
+          {saving ? "Importando..." : "Importar e criptografar .env"}
         </Button>
       )}
     </div>
