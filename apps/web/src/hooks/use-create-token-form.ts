@@ -13,6 +13,8 @@ export function useCreateTokenForm(
   const [projectSlug, setProjectSlug] = useState(projects[0]?.slug ?? "");
   const [envs, setEnvs] = useState<EnvironmentType[]>(["development"]);
   const [allowWrite, setAllowWrite] = useState(false);
+  const [expiresInDays, setExpiresInDays] = useState(30);
+  const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -52,10 +54,13 @@ export function useCreateTokenForm(
           projectSlug: selected.slug,
           name,
           allowedEnvironments: validEnvs,
-          scopes
+          scopes,
+          expiresInDays,
+          password: password.trim() || undefined
         })
       });
       setName("");
+      setPassword("");
       onTokenCreated(res.plainToken);
     } catch (error) {
       setErrorMessage(error instanceof ClientApiError ? error.message : "Failed to create token");
@@ -72,6 +77,10 @@ export function useCreateTokenForm(
     envs,
     allowWrite,
     setAllowWrite,
+    expiresInDays,
+    setExpiresInDays,
+    password,
+    setPassword,
     canGrantWrite,
     errorMessage,
     submitting,

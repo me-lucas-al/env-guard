@@ -9,6 +9,7 @@ export interface McpTokenView {
   tokenPrefix: string;
   allowedEnvironments: EnvironmentType[];
   scopes: McpScope[];
+  expiresAt: string;
   lastUsedAt: string | null;
   revokedAt: string | null;
   createdAt: string;
@@ -23,6 +24,7 @@ export interface VerifiedMcpToken {
   tokenPrefix: string;
   allowedEnvironments: EnvironmentType[];
   scopes: McpScope[];
+  expiresAt: Date;
 }
 
 export interface StoredMcpTokenRecord extends VerifiedMcpToken {
@@ -39,6 +41,7 @@ export interface McpTokenRepository {
     tokenHash: string;
     allowedEnvironments: EnvironmentType[];
     scopes: McpScope[];
+    expiresAt: Date;
   }): Promise<McpTokenView>;
   findByHash(tokenHash: string): Promise<StoredMcpTokenRecord | null>;
   touchLastUsed(tokenId: string): Promise<void>;

@@ -2,6 +2,7 @@ import { ConflictError, ForbiddenError } from "@/shared/errors/app-error";
 import type { AuditRepository } from "@/slices/audit/audit.repository";
 import type { AuthUser } from "@/slices/auth/auth.repository";
 import type { ProjectAccessService } from "./project-access.service";
+import type { ProjectSecretAuthorizer } from "./project-secret-authorizer.service";
 import type { ProjectEntity, ProjectRepository, ProjectSummary } from "./projects.repository";
 import type { CreateProjectInput, UpdateProjectInput } from "./projects.schema";
 
@@ -9,7 +10,8 @@ export class ProjectsService {
   constructor(
     private readonly projectRepository: ProjectRepository,
     private readonly accessService: ProjectAccessService,
-    private readonly auditRepository: AuditRepository
+    private readonly auditRepository: AuditRepository,
+    private readonly secretAuthorizer?: ProjectSecretAuthorizer
   ) {}
 
   async listProjects(actor: AuthUser): Promise<ProjectSummary[]> {
@@ -67,10 +69,23 @@ export class ProjectsService {
     return updated;
   }
 
-  async deleteProject(actor: AuthUser, slug: string): Promise<void> {
+  async deleteProject(
+    actor: AuthUser,
+    slug: string,
+    unlockToken: string | null = null,
+    password?: string
+  ): Promise<void> {
     const access = await this.accessService.requireProjectAccess(actor, slug);
     if (access.role !== "ADMIN") {
       throw new ForbiddenError("Only project admins can delete a project");
+    }
+    if (this.secretAuthorizer) {
+      await this.secretAuthorizer.assertAuthorized(
+        actor.id,
+        access.project.id,
+        unlockToken,
+        password
+      );
     }
     await this.auditRepository.recordEvent({
       actorUserId: actor.id,

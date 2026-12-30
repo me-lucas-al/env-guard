@@ -13,7 +13,9 @@ export const createMcpTokenSchema = z.object({
   scopes: z
     .array(mcpScopeSchema)
     .min(1)
-    .transform((items) => Array.from(new Set(items)))
+    .transform((items) => Array.from(new Set(items))),
+  expiresInDays: z.number().int().min(1).max(365).default(30),
+  password: z.string().min(1).max(128).optional()
 });
 
-export type CreateMcpTokenInput = z.infer<typeof createMcpTokenSchema>;
+export type CreateMcpTokenInput = z.output<typeof createMcpTokenSchema>;
