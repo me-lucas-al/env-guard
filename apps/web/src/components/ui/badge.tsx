@@ -8,11 +8,16 @@ const badgeVariants = cva(
     variants: {
       variant: {
         neutral: "bg-[var(--bg-subtle)] text-[var(--text-secondary)]",
-        amber: "border-amber-500/30 bg-amber-500/12 text-amber-400",
-        development: "border-sky-500/30 bg-sky-500/10 text-sky-400",
-        staging: "border-amber-500/30 bg-amber-500/10 text-amber-400",
-        production: "border-rose-500/30 bg-rose-500/10 text-rose-400",
-        verified: "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+        amber:
+          "border-[var(--badge-amber-border)] bg-[var(--badge-amber-bg)] text-[var(--badge-amber-text)]",
+        development:
+          "border-[var(--status-dev)]/35 bg-[var(--status-dev)]/12 text-[var(--status-dev)]",
+        staging:
+          "border-[var(--status-staging)]/35 bg-[var(--status-staging)]/12 text-[var(--status-staging)]",
+        production:
+          "border-[var(--status-prod)]/35 bg-[var(--status-prod)]/12 text-[var(--status-prod)]",
+        verified:
+          "border-[var(--status-verified)]/35 bg-[var(--status-verified)]/12 text-[var(--status-verified)]"
       }
     },
     defaultVariants: {
