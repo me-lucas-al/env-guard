@@ -5,15 +5,14 @@ import { Suspense, useEffect, useMemo } from "react";
 import { ProjectVaultWorkspace } from "@/components/projects/project-vault-workspace";
 import { UnlockCountdownPill } from "@/components/projects/unlock-countdown-pill";
 import { VaultUnlockGate } from "@/components/projects/vault-unlock-gate";
-import { VaultShell } from "@/components/vault/vault-shell";
+import { VaultHeaderSlot } from "@/components/providers/vault-header-slot-provider";
+import { ProjectVaultSkeleton } from "@/components/vault/vault-content-skeleton";
 import { useProjectFileActions } from "@/hooks/use-project-file-actions";
 import { useProjectVault } from "@/hooks/use-project-vault";
-import { useSessionUser } from "@/hooks/use-session-user";
 
 function ProjectVaultContent() {
   const params = useParams<{ slug: string }>();
   const searchParams = useSearchParams();
-  const { user, loading } = useSessionUser();
   const vault = useProjectVault(params.slug, searchParams.get("env"), searchParams.get("fileId"));
   const envFiles = useMemo(
     () => vault.files.filter((file) => file.environment === vault.activeEnv),
@@ -37,23 +36,21 @@ function ProjectVaultContent() {
     }
   }, [vault.project, envFiles, vault.activeFileId, vault.setActiveFileId]);
 
-  if (loading || !user || !vault.project) {
-    return null;
+  if (!vault.project) {
+    return <ProjectVaultSkeleton />;
   }
 
   return (
-    <VaultShell
-      user={user}
-      headerRight={
-        vault.unlocked ? (
+    <>
+      <VaultHeaderSlot>
+        {vault.unlocked ? (
           <UnlockCountdownPill
             expiresAt={vault.expiresAt}
             onLockNow={vault.lockVault}
             onExpired={vault.lockVault}
           />
-        ) : undefined
-      }
-    >
+        ) : null}
+      </VaultHeaderSlot>
       {!vault.unlocked ? (
         <VaultUnlockGate
           projectName={vault.project.name}
@@ -82,13 +79,13 @@ function ProjectVaultContent() {
           onRollback={actions.rollbackFile}
         />
       )}
-    </VaultShell>
+    </>
   );
 }
 
 export default function ProjectVaultPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<ProjectVaultSkeleton />}>
       <ProjectVaultContent />
     </Suspense>
   );

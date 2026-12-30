@@ -33,8 +33,9 @@ export function AuthFormCard({ mode }: AuthFormCardProps) {
       const body = isRegister ? { name, email, password } : { email, password };
       await apiRequest(endpoint, { method: "POST", body: JSON.stringify(body) });
       router.push("/dashboard");
+      router.refresh();
     } catch (error) {
-      setErrorMessage(error instanceof ClientApiError ? error.message : "Authentication failed");
+      setErrorMessage(error instanceof ClientApiError ? error.message : "Falha na autenticação");
     } finally {
       setSubmitting(false);
     }
@@ -50,20 +51,22 @@ export function AuthFormCard({ mode }: AuthFormCardProps) {
           <div>
             <h1 className="text-lg font-bold tracking-tight">ENV GUARD</h1>
             <p className="text-xs text-[var(--text-secondary)]">
-              {isRegister ? "Create your encrypted vault account" : "Sign in to access your vault"}
+              {isRegister
+                ? "Crie sua conta no cofre criptografado"
+                : "Entre para acessar seu cofre"}
             </p>
           </div>
         </div>
         <form onSubmit={submitCredentials} className="space-y-4">
           {isRegister && (
-            <FormField label="Full name">
+            <FormField label="Nome completo">
               <Input value={name} onChange={(e) => setName(e.target.value)} required />
             </FormField>
           )}
-          <FormField label="Email">
+          <FormField label="E-mail">
             <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </FormField>
-          <FormField label="Password">
+          <FormField label="Senha">
             <Input
               type="password"
               value={password}
@@ -79,16 +82,16 @@ export function AuthFormCard({ mode }: AuthFormCardProps) {
           )}
           <Button type="submit" className="w-full" disabled={submitting}>
             <ShieldCheck className="h-4 w-4" />
-            {submitting ? "Verifying..." : isRegister ? "Create account" : "Sign in"}
+            {submitting ? "Verificando..." : isRegister ? "Criar conta" : "Entrar"}
           </Button>
         </form>
         <p className="mt-5 text-center text-xs text-[var(--text-secondary)]">
-          {isRegister ? "Already have an account?" : "First time here?"}{" "}
+          {isRegister ? "Já possui uma conta?" : "Primeira vez aqui?"}{" "}
           <Link
             href={isRegister ? "/login" : "/register"}
             className="font-medium text-[var(--accent-primary)] hover:underline"
           >
-            {isRegister ? "Sign in" : "Create account"}
+            {isRegister ? "Entrar" : "Criar conta"}
           </Link>
         </p>
       </Card>

@@ -13,10 +13,10 @@ interface VaultSidebarProps {
 }
 
 const NAV_ITEMS = [
-  { href: "/dashboard", label: "Projects", icon: ShieldCheck },
-  { href: "/tokens", label: "MCP Tokens", icon: Terminal },
-  { href: "/audit", label: "Audit Log", icon: KeyRound },
-  { href: "/team", label: "Team & Roles", icon: Users }
+  { href: "/dashboard", label: "Projetos", icon: ShieldCheck, extraPrefix: "/projects/" },
+  { href: "/tokens", label: "Tokens MCP", icon: Terminal },
+  { href: "/audit", label: "Trilha de auditoria", icon: KeyRound },
+  { href: "/team", label: "Equipe e perfis", icon: Users }
 ];
 
 export function VaultSidebar({ user, onSignOut }: VaultSidebarProps) {
@@ -33,7 +33,10 @@ export function VaultSidebar({ user, onSignOut }: VaultSidebarProps) {
 
       <nav className="flex-1 space-y-1 p-3">
         {NAV_ITEMS.map((item) => {
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const active =
+            pathname === item.href ||
+            pathname.startsWith(`${item.href}/`) ||
+            Boolean(item.extraPrefix && pathname.startsWith(item.extraPrefix));
           const Icon = item.icon;
           return (
             <Link
@@ -62,7 +65,7 @@ export function VaultSidebar({ user, onSignOut }: VaultSidebarProps) {
         </div>
         <Button variant="ghost" size="sm" className="w-full justify-start" onClick={onSignOut}>
           <LogOut className="h-3.5 w-3.5" />
-          Sign out
+          Sair
         </Button>
       </div>
     </aside>
