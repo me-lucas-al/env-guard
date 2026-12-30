@@ -37,12 +37,12 @@ describe("McpTokenVerifierService live RBAC revalidation and audit logging", () 
     expect(auditRepo.events[1]?.metadata).toMatchObject({ environment: "production" });
     expect(auditRepo.events[2]?.metadata).toMatchObject({
       tokenPrefix: revoked.tokenPrefix,
-      reason: "Revoked MCP token"
+      reason: "Token MCP revogado"
     });
     expect(auditRepo.events[3]?.actorUserId).toBeNull();
     expect(auditRepo.events[4]?.metadata).toMatchObject({
       tokenPrefix: expired.tokenPrefix,
-      reason: "Expired MCP token"
+      reason: "Token MCP expirado"
     });
   });
 });

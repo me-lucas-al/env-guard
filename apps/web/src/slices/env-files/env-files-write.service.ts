@@ -33,11 +33,11 @@ export class EnvFilesWriteService {
       input.fileName
     );
     if (existing) {
-      throw new ConflictError(`File '${input.folderPath}/${input.fileName}' already exists`);
+      throw new ConflictError(`O arquivo '${input.folderPath}/${input.fileName}' já existe`);
     }
     const envId = await this.fileRepository.findEnvironmentId(access.project.id, input.environment);
     if (!envId) {
-      throw new NotFoundError("Environment not found");
+      throw new NotFoundError("Ambiente não encontrado");
     }
 
     const fileId = await this.fileRepository.createFile(envId, input.folderPath, input.fileName);
@@ -52,7 +52,7 @@ export class EnvFilesWriteService {
 
     const created = await this.fileRepository.findFileById(fileId, access.project.id);
     if (!created) {
-      throw new NotFoundError("Created env file could not be loaded");
+      throw new NotFoundError("Não foi possível carregar o arquivo .env criado");
     }
     return created;
   }
@@ -66,7 +66,7 @@ export class EnvFilesWriteService {
     const access = await this.accessService.requireProjectAccess(actor, slug);
     const file = await this.fileRepository.findFileById(fileId, access.project.id);
     if (!file) {
-      throw new NotFoundError("Env file not found");
+      throw new NotFoundError("Arquivo .env não encontrado");
     }
     this.accessService.assertEnvironmentAccess(access, file.environment, true);
     await this.unlockGuard.assertProjectUnlocked(actor.id, access.project.id, unlockToken);

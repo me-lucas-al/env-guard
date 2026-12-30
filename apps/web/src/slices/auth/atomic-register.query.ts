@@ -17,13 +17,13 @@ export async function runAtomicRegisterTransaction(
       .where(eq(users.email, input.email))
       .limit(1);
     if (existing) {
-      throw new ConflictError("Email is already registered");
+      throw new ConflictError("Este e-mail já está cadastrado");
     }
 
     const [countRow] = await tx.select({ count: sql<number>`count(*)::int` }).from(users);
     const total = countRow?.count ?? 0;
     if (total > 0 && !input.allowNonFirstRegistration) {
-      throw new ForbiddenError("Public registration is disabled");
+      throw new ForbiddenError("O cadastro público está desabilitado");
     }
 
     const globalRole: GlobalRole = total === 0 ? "ADMIN" : "DEVELOPER";

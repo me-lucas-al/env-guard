@@ -20,12 +20,12 @@ export class ProjectsService {
 
   async createProject(actor: AuthUser, input: CreateProjectInput): Promise<ProjectEntity> {
     if (actor.globalRole === "VIEWER") {
-      throw new ForbiddenError("Viewers cannot create projects");
+      throw new ForbiddenError("Usuários VIEWER não podem criar projetos");
     }
 
     const existing = await this.projectRepository.findBySlug(input.slug);
     if (existing) {
-      throw new ConflictError(`Project slug '${input.slug}' already exists`);
+      throw new ConflictError(`O slug de projeto '${input.slug}' já existe`);
     }
 
     const created = await this.projectRepository.createProjectWithDefaults({
@@ -53,11 +53,11 @@ export class ProjectsService {
   ): Promise<ProjectEntity> {
     const access = await this.accessService.requireProjectAccess(actor, slug);
     if (access.role !== "ADMIN") {
-      throw new ForbiddenError("Only project admins can update project settings");
+      throw new ForbiddenError("Apenas administradores do projeto podem alterar configurações");
     }
     const updated = await this.projectRepository.updateProject(access.project.id, input);
     if (!updated) {
-      throw new ForbiddenError("Unable to update project");
+      throw new ForbiddenError("Não foi possível atualizar o projeto");
     }
     await this.auditRepository.recordEvent({
       actorUserId: actor.id,
@@ -77,7 +77,7 @@ export class ProjectsService {
   ): Promise<void> {
     const access = await this.accessService.requireProjectAccess(actor, slug);
     if (access.role !== "ADMIN") {
-      throw new ForbiddenError("Only project admins can delete a project");
+      throw new ForbiddenError("Apenas administradores do projeto podem excluir um projeto");
     }
     if (this.secretAuthorizer) {
       await this.secretAuthorizer.assertAuthorized(

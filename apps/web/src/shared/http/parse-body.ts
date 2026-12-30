@@ -35,7 +35,7 @@ export async function parseJsonBody<S extends z.ZodTypeAny>(
   try {
     raw = JSON.parse(rawText);
   } catch {
-    throw new ValidationError("Request body must be valid JSON");
+    throw new ValidationError("O corpo da requisição deve ser um JSON válido");
   }
   return schema.parse(raw);
 }

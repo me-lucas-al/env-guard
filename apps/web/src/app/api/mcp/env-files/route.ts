@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
   try {
     const projectSlug = request.nextUrl.searchParams.get("projectSlug") ?? "";
     if (!projectSlug) {
-      throw new ValidationError("projectSlug query parameter is required");
+      throw new ValidationError("O parâmetro de consulta projectSlug é obrigatório");
     }
     const envRaw = request.nextUrl.searchParams.get("environment");
     const environment = envRaw ? environmentTypeSchema.parse(envRaw) : undefined;

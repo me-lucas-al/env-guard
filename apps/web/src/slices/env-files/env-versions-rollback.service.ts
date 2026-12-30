@@ -28,14 +28,14 @@ export class EnvVersionsRollbackService {
     const access = await this.accessService.requireProjectAccess(actor, slug);
     const file = await this.fileRepository.findFileById(fileId, access.project.id);
     if (!file) {
-      throw new NotFoundError("Env file not found");
+      throw new NotFoundError("Arquivo .env não encontrado");
     }
     this.accessService.assertEnvironmentAccess(access, file.environment, true);
     await this.unlockGuard.assertProjectUnlocked(actor.id, access.project.id, unlockToken);
 
     const targetSnapshot = await this.versionRepository.findVersion(file.id, targetVersion);
     if (!targetSnapshot) {
-      throw new NotFoundError(`Version v${targetVersion} not found`);
+      throw new NotFoundError(`Versão v${targetVersion} não encontrada`);
     }
 
     const restored = this.cryptoMapper.decryptSnapshot(access.project.id, file.id, targetSnapshot);

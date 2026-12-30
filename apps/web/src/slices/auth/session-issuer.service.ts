@@ -35,7 +35,7 @@ export class SessionIssuerService {
     const tokenHash = this.tokenGenerator.hashToken(sessionToken);
     const user = await this.authRepository.findSessionUser(tokenHash, new Date());
     if (!user) {
-      throw new UnauthorizedError("Session expired or invalid");
+      throw new UnauthorizedError("Sessão expirada ou inválida");
     }
     return user;
   }

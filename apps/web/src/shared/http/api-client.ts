@@ -32,7 +32,7 @@ export async function apiRequest<T>(url: string, init?: RequestInit): Promise<T>
     throw new ClientApiError(
       response.status,
       payload.error?.code ?? "REQUEST_FAILED",
-      payload.error?.message ?? `Request failed (${response.status})`
+      payload.error?.message ?? `Falha na requisição (${response.status})`
     );
   }
 

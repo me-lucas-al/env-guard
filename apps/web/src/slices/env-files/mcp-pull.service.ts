@@ -20,13 +20,13 @@ export class McpPullService {
     environment?: EnvironmentType
   ): Promise<EnvFileMeta[]> {
     if (token.projectSlug !== projectSlug) {
-      throw new ForbiddenError("MCP token is not scoped to this project");
+      throw new ForbiddenError("Token MCP não possui escopo para este projeto");
     }
     const targetEnvs = environment
       ? token.allowedEnvironments.filter((item) => item === environment)
       : token.allowedEnvironments;
     if (environment && targetEnvs.length === 0) {
-      throw new ForbiddenError(`MCP token cannot access '${environment}'`);
+      throw new ForbiddenError(`Token MCP não pode acessar o ambiente '${environment}'`);
     }
     return this.fileRepository.listFilesByProject(token.projectId, targetEnvs);
   }
@@ -40,10 +40,10 @@ export class McpPullService {
     mode: "sync" | "diff" = "sync"
   ) {
     if (token.projectSlug !== projectSlug) {
-      throw new ForbiddenError("MCP token is not scoped to this project");
+      throw new ForbiddenError("Token MCP não possui escopo para este projeto");
     }
     if (!token.allowedEnvironments.includes(environment)) {
-      throw new ForbiddenError(`MCP token cannot access '${environment}'`);
+      throw new ForbiddenError(`Token MCP não pode acessar o ambiente '${environment}'`);
     }
     const file = await this.fileRepository.findFileByPath(
       token.projectId,
@@ -52,7 +52,9 @@ export class McpPullService {
       fileName
     );
     if (!file) {
-      throw new NotFoundError(`Env file '${folderPath}/${fileName}' not found in '${environment}'`);
+      throw new NotFoundError(
+        `Arquivo .env '${folderPath}/${fileName}' não encontrado em '${environment}'`
+      );
     }
     const encrypted = await this.variablesRepository.listEncryptedVariables(file.id);
     const variables = this.cryptoMapper.decryptVariables(token.projectId, file.id, encrypted);

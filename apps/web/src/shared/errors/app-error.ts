@@ -17,19 +17,19 @@ export class ValidationError extends AppError {
 }
 
 export class UnauthorizedError extends AppError {
-  constructor(message = "Authentication required") {
+  constructor(message = "Autenticação obrigatória") {
     super("UNAUTHORIZED", 401, message);
   }
 }
 
 export class ForbiddenError extends AppError {
-  constructor(message = "You do not have permission for this action") {
+  constructor(message = "Você não tem permissão para esta ação") {
     super("FORBIDDEN", 403, message);
   }
 }
 
 export class NotFoundError extends AppError {
-  constructor(message = "Resource not found") {
+  constructor(message = "Recurso não encontrado") {
     super("NOT_FOUND", 404, message);
   }
 }
@@ -41,19 +41,19 @@ export class ConflictError extends AppError {
 }
 
 export class PayloadTooLargeError extends AppError {
-  constructor(message = "Request payload exceeds maximum allowed size") {
+  constructor(message = "O corpo da requisição excede o tamanho máximo permitido") {
     super("PAYLOAD_TOO_LARGE", 413, message);
   }
 }
 
 export class UnsupportedMediaTypeError extends AppError {
-  constructor(message = "Content-Type must be application/json") {
+  constructor(message = "O cabeçalho Content-Type deve ser application/json") {
     super("UNSUPPORTED_MEDIA_TYPE", 415, message);
   }
 }
 
 export class ProjectLockedError extends AppError {
-  constructor(message = "Project vault is locked. Confirm your password to continue") {
+  constructor(message = "O cofre do projeto está bloqueado. Confirme sua senha para continuar") {
     super("PROJECT_LOCKED", 423, message);
   }
 }
@@ -63,7 +63,7 @@ export class RateLimitedError extends AppError {
     super(
       "RATE_LIMITED",
       429,
-      `Too many failed attempts. Try again in ${retryAfterSeconds} seconds`,
+      `Muitas tentativas inválidas. Tente novamente em ${retryAfterSeconds} segundos`,
       { retryAfterSeconds }
     );
   }

@@ -27,13 +27,13 @@ export class EnvVariablesWriteService {
     const access = await this.accessService.requireProjectAccess(actor, slug);
     const file = await this.fileRepository.findFileById(fileId, access.project.id);
     if (!file) {
-      throw new NotFoundError("Env file not found");
+      throw new NotFoundError("Arquivo .env não encontrado");
     }
     this.accessService.assertEnvironmentAccess(access, file.environment, true);
     await this.unlockGuard.assertProjectUnlocked(actor.id, access.project.id, unlockToken);
 
     if (new Set(variables.map((item) => item.key)).size !== variables.length) {
-      throw new ValidationError("Duplicate variable keys are not allowed");
+      throw new ValidationError("Chaves de variáveis duplicadas não são permitidas");
     }
 
     const nextVersion = file.currentVersion + 1;
@@ -71,7 +71,14 @@ export class EnvVariablesWriteService {
     try {
       parsed = parseEnvContent(rawContent);
     } catch (error) {
-      throw new ValidationError(error instanceof Error ? error.message : "Invalid .env syntax");
+      const rawMessage = error instanceof Error ? error.message : "";
+      const translated = rawMessage.startsWith("Invalid environment variable key:")
+        ? rawMessage.replace(
+            "Invalid environment variable key:",
+            "Chave de variável de ambiente inválida:"
+          )
+        : "Sintaxe .env inválida";
+      throw new ValidationError(translated);
     }
     return this.saveVariables(
       actor,

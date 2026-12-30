@@ -31,7 +31,7 @@ export class ProjectSecretAuthorizer {
       : false;
     if (!valid) {
       this.unlockRateLimiter.recordFailure(rateKey);
-      throw new UnauthorizedError("Incorrect password");
+      throw new UnauthorizedError("Senha incorreta");
     }
     this.unlockRateLimiter.resetKey(rateKey);
   }

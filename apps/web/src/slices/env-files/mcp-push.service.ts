@@ -24,16 +24,16 @@ export class McpPushService {
     }
   ): Promise<{ fileId: string; version: number; variableCount: number }> {
     if (token.projectSlug !== input.projectSlug) {
-      throw new ForbiddenError("MCP token is not scoped to this project");
+      throw new ForbiddenError("Token MCP não possui escopo para este projeto");
     }
     if (!token.scopes.includes("write")) {
-      throw new ForbiddenError("MCP token lacks 'write' scope");
+      throw new ForbiddenError("Token MCP não possui escopo de escrita ('write')");
     }
     if (!token.allowedEnvironments.includes(input.environment)) {
-      throw new ForbiddenError(`MCP token cannot write to '${input.environment}'`);
+      throw new ForbiddenError(`Token MCP não pode gravar no ambiente '${input.environment}'`);
     }
     if (new Set(input.variables.map((item) => item.key)).size !== input.variables.length) {
-      throw new ValidationError("Duplicate variable keys are not allowed");
+      throw new ValidationError("Chaves de variáveis duplicadas não são permitidas");
     }
 
     let file = await this.fileRepository.findFileByPath(
@@ -46,7 +46,7 @@ export class McpPushService {
     if (!file) {
       const envId = await this.fileRepository.findEnvironmentId(token.projectId, input.environment);
       if (!envId) {
-        throw new NotFoundError("Environment not found");
+        throw new NotFoundError("Ambiente não encontrado");
       }
       const createdId = await this.fileRepository.createFile(
         envId,
@@ -58,7 +58,7 @@ export class McpPushService {
       nextVersion = file.currentVersion + 1;
     }
     if (!file) {
-      throw new NotFoundError("Env file could not be resolved");
+      throw new NotFoundError("Não foi possível resolver o arquivo .env");
     }
 
     await this.snapshotWriter.replaceAndSnapshot({

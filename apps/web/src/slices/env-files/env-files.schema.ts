@@ -21,13 +21,13 @@ export const folderPathSchema = z
   .min(1)
   .max(160)
   .refine(isNormalizedRelativeFolder, {
-    message: "Folder path must be a normalized relative path without '.' or '..' segments"
+    message: "O caminho da pasta deve ser relativo e normalizado, sem segmentos '.' ou '..'"
   });
 
 export const envFileNameSchema = z
   .string()
   .trim()
-  .regex(SAFE_FILE_REGEX, "File name must start with .env (e.g. .env, .env.local)");
+  .regex(SAFE_FILE_REGEX, "O nome do arquivo deve começar com .env (ex.: .env, .env.local)");
 
 export const createEnvFileSchema = z.object({
   environment: environmentTypeSchema,
@@ -36,7 +36,7 @@ export const createEnvFileSchema = z.object({
 });
 
 export const envVariableInputSchema = z.object({
-  key: z.string().trim().regex(ENV_KEY_REGEX, "Invalid environment variable key"),
+  key: z.string().trim().regex(ENV_KEY_REGEX, "Chave de variável de ambiente inválida"),
   value: z.string().max(65_536),
   description: z.string().trim().max(240).optional().default("")
 });

@@ -12,25 +12,25 @@ export class TeamService {
 
   async listUsers(actor: AuthUser): Promise<TeamUserSummary[]> {
     if (actor.globalRole !== "ADMIN") {
-      throw new ForbiddenError("Only administrators can manage user profiles");
+      throw new ForbiddenError("Apenas administradores podem gerenciar perfis de usuários");
     }
     return this.teamRepository.listAllUsers();
   }
 
   async changeGlobalRole(actor: AuthUser, input: UpdateGlobalRoleInput): Promise<TeamUserSummary> {
     if (actor.globalRole !== "ADMIN") {
-      throw new ForbiddenError("Only administrators can change global roles");
+      throw new ForbiddenError("Apenas administradores podem alterar perfis globais");
     }
     if (actor.id === input.userId && input.globalRole !== "ADMIN") {
       const adminCount = await this.teamRepository.countAdmins();
       if (adminCount <= 1) {
-        throw new ValidationError("Cannot demote the last remaining administrator");
+        throw new ValidationError("Não é possível rebaixar o último administrador restante");
       }
     }
 
     const updated = await this.teamRepository.updateUserGlobalRole(input.userId, input.globalRole);
     if (!updated) {
-      throw new NotFoundError("User not found");
+      throw new NotFoundError("Usuário não encontrado");
     }
 
     await this.auditRepository.recordEvent({
@@ -46,7 +46,7 @@ export class TeamService {
 
   async listProjectMembers(actor: AuthUser, projectId: string): Promise<ProjectMemberSummary[]> {
     if (actor.globalRole !== "ADMIN") {
-      throw new ForbiddenError("Only administrators can view project membership assignments");
+      throw new ForbiddenError("Apenas administradores podem visualizar membros do projeto");
     }
     return this.teamRepository.listProjectMembers(projectId);
   }
@@ -57,7 +57,7 @@ export class TeamService {
     input: UpsertProjectMemberInput
   ): Promise<void> {
     if (actor.globalRole !== "ADMIN") {
-      throw new ForbiddenError("Only administrators can assign project members");
+      throw new ForbiddenError("Apenas administradores podem atribuir membros ao projeto");
     }
     await this.teamRepository.upsertProjectMember({
       projectId,
@@ -80,7 +80,7 @@ export class TeamService {
 
   async removeProjectMember(actor: AuthUser, projectId: string, userId: string): Promise<void> {
     if (actor.globalRole !== "ADMIN") {
-      throw new ForbiddenError("Only administrators can remove project members");
+      throw new ForbiddenError("Apenas administradores podem remover membros do projeto");
     }
     await this.teamRepository.removeProjectMember(projectId, userId);
     await this.auditRepository.recordEvent({
