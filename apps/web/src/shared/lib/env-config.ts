@@ -17,3 +17,7 @@ export function getSessionTtlMs(): number {
   const validHours = Number.isFinite(hours) && hours > 0 ? hours : 24;
   return validHours * 60 * 60 * 1000;
 }
+
+export function isOpenRegistrationEnabled(): boolean {
+  return process.env.ALLOW_REGISTRATION?.trim().toLowerCase() === "true";
+}

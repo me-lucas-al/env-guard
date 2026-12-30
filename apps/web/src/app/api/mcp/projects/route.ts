@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { getAppContainer } from "@/shared/container";
 import { mapErrorToHttpResponse } from "@/shared/errors/error-mapper";
+import { extractClientIp } from "@/shared/http/client-ip";
 
 export async function GET(request: NextRequest) {
   try {
@@ -9,7 +10,8 @@ export async function GET(request: NextRequest) {
     const token = await mcpTokenVerifierService.verifyBearerToken(
       request.headers.get("authorization"),
       undefined,
-      "read"
+      "read",
+      extractClientIp(request)
     );
     return NextResponse.json({
       projects: [

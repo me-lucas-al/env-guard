@@ -68,13 +68,15 @@ env-guard/
 cp .env.example .env
 ```
 
-Gere uma `ENV_GUARD_MASTER_KEY` de 32 bytes em hexadecimal (obrigatória no Docker Compose e em produção):
+Gere uma `ENV_GUARD_MASTER_KEY` de 32 bytes em hexadecimal e defina `POSTGRES_PASSWORD` (ambas obrigatórias no Docker Compose e em produção):
 
 ```bash
 openssl rand -hex 32
 ```
 
 (Ou com Node.js: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.)
+
+- **`ALLOW_REGISTRATION`** (padrão `false`): o primeiro cadastro sempre cria o administrador inicial (`ADMIN`) de forma atômica. Depois do primeiro usuário, novos registros públicos ficam bloqueados por padrão; defina `ALLOW_REGISTRATION=true` apenas se quiser liberar auto-cadastro aberto.
 
 ### 2. Subir PostgreSQL e Aplicar o Schema
 
