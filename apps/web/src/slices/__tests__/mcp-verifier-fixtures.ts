@@ -8,11 +8,33 @@ import { ProjectAccessService } from "@/slices/projects/project-access.service";
 import type { ProjectRepository } from "@/slices/projects/projects.repository";
 import { FakeAuditRepository, InMemoryAuthRepository } from "./test-fakes";
 
+function makeRecord(
+  id: string,
+  userId: string,
+  tokenPrefix: string,
+  overrides: Partial<StoredMcpTokenRecord> = {}
+): StoredMcpTokenRecord {
+  return {
+    id,
+    userId,
+    projectId: "p1",
+    projectSlug: "core",
+    projectName: "Core",
+    tokenPrefix,
+    allowedEnvironments: ["development"],
+    scopes: ["read"],
+    expiresAt: new Date(Date.now() + 86_400_000),
+    revokedAt: null,
+    ...overrides
+  };
+}
+
 export async function buildMcpVerifierFixture() {
   const generator = new Sha256TokenGenerator();
   const active = generator.generateToken("eg_live_");
   const revoked = generator.generateToken("eg_live_");
   const orphan = generator.generateToken("eg_live_");
+  const expired = generator.generateToken("eg_live_");
   const authRepo = new InMemoryAuthRepository();
   const owner = await authRepo.createUser({
     name: "Demoted Dev",
@@ -34,43 +56,24 @@ export async function buildMcpVerifierFixture() {
     })
   } as unknown as ProjectRepository;
 
-  const base = { projectId: "p1", projectSlug: "core", projectName: "Core" };
   const records = new Map<string, StoredMcpTokenRecord>([
     [
       active.tokenHash,
-      {
-        ...base,
-        id: "tok-1",
-        userId: owner.id,
-        tokenPrefix: active.tokenPrefix,
+      makeRecord("tok-1", owner.id, active.tokenPrefix, {
         allowedEnvironments: ["development", "production"],
-        scopes: ["read", "write"],
-        revokedAt: null
-      }
+        scopes: ["read", "write"]
+      })
     ],
     [
       revoked.tokenHash,
-      {
-        ...base,
-        id: "tok-2",
-        userId: owner.id,
-        tokenPrefix: revoked.tokenPrefix,
-        allowedEnvironments: ["development"],
-        scopes: ["read"],
-        revokedAt: new Date()
-      }
+      makeRecord("tok-2", owner.id, revoked.tokenPrefix, { revokedAt: new Date() })
     ],
+    [orphan.tokenHash, makeRecord("tok-3", "deleted-user-id", orphan.tokenPrefix)],
     [
-      orphan.tokenHash,
-      {
-        ...base,
-        id: "tok-3",
-        userId: "deleted-user-id",
-        tokenPrefix: orphan.tokenPrefix,
-        allowedEnvironments: ["development"],
-        scopes: ["read"],
-        revokedAt: null
-      }
+      expired.tokenHash,
+      makeRecord("tok-4", owner.id, expired.tokenPrefix, {
+        expiresAt: new Date(Date.now() - 10_000)
+      })
     ]
   ]);
   const tokenRepo = {
@@ -86,5 +89,5 @@ export async function buildMcpVerifierFixture() {
     auditRepo
   );
 
-  return { verifier, auditRepo, active, revoked, orphan };
+  return { verifier, auditRepo, active, revoked, orphan, expired };
 }

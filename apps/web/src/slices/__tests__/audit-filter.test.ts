@@ -14,7 +14,7 @@ describe("AuditService filter forwarding and RBAC scoping", () => {
       }
     };
     const projectsService = {
-      listProjects: async () => [{ id: "proj-dev-1" }]
+      listProjects: async () => [{ id: "proj-dev-1", allowedEnvironments: ["development"] }]
     } as unknown as ProjectsService;
     const service = new AuditService(auditRepo, projectsService);
 

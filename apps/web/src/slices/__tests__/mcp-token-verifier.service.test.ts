@@ -4,7 +4,8 @@ import { buildMcpVerifierFixture } from "./mcp-verifier-fixtures";
 
 describe("McpTokenVerifierService live RBAC revalidation and audit logging", () => {
   it("blocks unauthorized MCP attempts and records MCP_ACCESS_DENIED events", async () => {
-    const { verifier, auditRepo, active, revoked, orphan } = await buildMcpVerifierFixture();
+    const { verifier, auditRepo, active, revoked, orphan, expired } =
+      await buildMcpVerifierFixture();
 
     await expect(
       verifier.verifyBearerToken(`Bearer ${active.plainToken}`, "development", "write")
@@ -19,10 +20,13 @@ describe("McpTokenVerifierService live RBAC revalidation and audit logging", () 
       verifier.verifyBearerToken(`Bearer ${orphan.plainToken}`, "development", "read")
     ).rejects.toThrow(UnauthorizedError);
     await expect(
+      verifier.verifyBearerToken(`Bearer ${expired.plainToken}`, "development", "read")
+    ).rejects.toThrow(UnauthorizedError);
+    await expect(
       verifier.verifyBearerToken(`Bearer ${active.plainToken}`, "development", "read")
     ).resolves.toMatchObject({ allowedEnvironments: ["development"], scopes: ["read"] });
 
-    expect(auditRepo.events).toHaveLength(4);
+    expect(auditRepo.events).toHaveLength(5);
     expect(
       auditRepo.events.every((e) => e.source === "MCP" && e.action === "MCP_ACCESS_DENIED")
     ).toBe(true);
@@ -36,5 +40,9 @@ describe("McpTokenVerifierService live RBAC revalidation and audit logging", () 
       reason: "Revoked MCP token"
     });
     expect(auditRepo.events[3]?.actorUserId).toBeNull();
+    expect(auditRepo.events[4]?.metadata).toMatchObject({
+      tokenPrefix: expired.tokenPrefix,
+      reason: "Expired MCP token"
+    });
   });
 });

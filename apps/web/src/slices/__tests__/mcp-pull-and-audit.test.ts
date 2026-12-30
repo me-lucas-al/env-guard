@@ -42,7 +42,8 @@ describe("McpPullService audit actions and metadata", () => {
       projectName: "Demo",
       tokenPrefix: "eg_live_123456",
       allowedEnvironments: ["development" as const],
-      scopes: ["read" as const]
+      scopes: ["read" as const],
+      expiresAt: new Date(Date.now() + 86_400_000)
     };
 
     await pullService.pullEnvFile(token, "demo", "development", "apps/web", ".env.local", "diff");
