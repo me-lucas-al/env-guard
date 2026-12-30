@@ -78,6 +78,7 @@ openssl rand -hex 32
 
 - **`ALLOW_REGISTRATION`** (padrão `false`): o primeiro cadastro sempre cria o administrador inicial (`ADMIN`) de forma atômica. Depois do primeiro usuário, novos registros públicos ficam bloqueados por padrão; defina `ALLOW_REGISTRATION=true` apenas se quiser liberar auto-cadastro aberto.
 - **`TRUST_PROXY`** (padrão `false`) e **`TRUSTED_PROXY_HOPS`** (padrão `1`): **ative `TRUST_PROXY=true` apenas quando a aplicação estiver atrás de um proxy reverso confiável** (Nginx, Traefik, Cloudflare, ALB) que sobrescreve/anexa `X-Forwarded-For`. Em acesso direto sem proxy confiável, mantenha `TRUST_PROXY=false` para impedir falsificação de IP nos limitadores de taxa.
+- **`WEB_PORT`** (padrão `3000`): porta local usada pelo `docker-compose.yml`, vinculada exclusivamente a `127.0.0.1` (`127.0.0.1:${WEB_PORT:-3000}:3000`) para evitar exposição acidental na rede local e permitir trocar a porta em caso de conflito. Para exposição externa, publique a aplicação atrás de um proxy reverso com TLS e configure `TRUST_PROXY=true`.
 
 ### 2. Subir PostgreSQL e Aplicar as Migrations
 
@@ -86,6 +87,8 @@ pnpm install
 docker compose up -d postgres
 pnpm db:migrate
 ```
+
+> Use sempre `pnpm db:migrate` em produção e em atualizações. O comando `pnpm db:push` (sem `--force`) destina-se **apenas a prototipagem local em desenvolvimento**.
 
 ### 3. Rodar Localmente
 
