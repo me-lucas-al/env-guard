@@ -1,7 +1,11 @@
 import type { DatabaseClient, EnvironmentType, McpScope } from "@env-guard/db";
 import { and, desc, eq, isNull, mcpTokens, projects } from "@env-guard/db";
 import { mapMcpTokenRow } from "./mcp-tokens.mapper";
-import type { McpTokenRepository, McpTokenView, VerifiedMcpToken } from "./mcp-tokens.repository";
+import type {
+  McpTokenRepository,
+  McpTokenView,
+  StoredMcpTokenRecord
+} from "./mcp-tokens.repository";
 
 export class DrizzleMcpTokenRepository implements McpTokenRepository {
   constructor(private readonly db: DatabaseClient) {}
@@ -50,7 +54,7 @@ export class DrizzleMcpTokenRepository implements McpTokenRepository {
     return mapMcpTokenRow({ ...created, projectSlug: project.slug, projectName: project.name });
   }
 
-  async findActiveByHash(tokenHash: string): Promise<VerifiedMcpToken | null> {
+  async findByHash(tokenHash: string): Promise<StoredMcpTokenRecord | null> {
     const [row] = await this.db
       .select({
         id: mcpTokens.id,
@@ -58,12 +62,14 @@ export class DrizzleMcpTokenRepository implements McpTokenRepository {
         projectId: mcpTokens.projectId,
         projectSlug: projects.slug,
         projectName: projects.name,
+        tokenPrefix: mcpTokens.tokenPrefix,
         allowedEnvironments: mcpTokens.allowedEnvironments,
-        scopes: mcpTokens.scopes
+        scopes: mcpTokens.scopes,
+        revokedAt: mcpTokens.revokedAt
       })
       .from(mcpTokens)
       .innerJoin(projects, eq(mcpTokens.projectId, projects.id))
-      .where(and(eq(mcpTokens.tokenHash, tokenHash), isNull(mcpTokens.revokedAt)))
+      .where(eq(mcpTokens.tokenHash, tokenHash))
       .limit(1);
     return row ?? null;
   }

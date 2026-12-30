@@ -16,6 +16,7 @@ export async function GET(request: NextRequest) {
     const environment = environmentTypeSchema.parse(params.get("environment"));
     const folderPath = folderPathSchema.parse(params.get("folderPath") ?? ".");
     const fileName = envFileNameSchema.parse(params.get("fileName") ?? ".env");
+    const mode = params.get("mode") === "diff" ? "diff" : "sync";
 
     const { mcpTokenVerifierService, mcpPullService } = getAppContainer();
     const token = await mcpTokenVerifierService.verifyBearerToken(
@@ -28,7 +29,8 @@ export async function GET(request: NextRequest) {
       projectSlug,
       environment,
       folderPath,
-      fileName
+      fileName,
+      mode
     );
     return NextResponse.json(payload);
   } catch (error) {

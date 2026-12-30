@@ -9,6 +9,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./env-parser": {
+      "types": "./dist/env-parser.d.ts",
+      "import": "./dist/env-parser.js"
     }
   },
   "scripts": {

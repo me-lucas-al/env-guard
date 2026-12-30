@@ -36,7 +36,8 @@ export class McpPullService {
     projectSlug: string,
     environment: EnvironmentType,
     folderPath: string,
-    fileName: string
+    fileName: string,
+    mode: "sync" | "diff" = "sync"
   ) {
     if (token.projectSlug !== projectSlug) {
       throw new ForbiddenError("MCP token is not scoped to this project");
@@ -59,7 +60,7 @@ export class McpPullService {
       actorUserId: token.userId,
       projectId: token.projectId,
       source: "MCP",
-      action: "MCP_SYNC",
+      action: mode === "diff" ? "MCP_DIFF" : "MCP_SYNC",
       metadata: { environment, folderPath, fileName, version: file.currentVersion }
     });
     return {

@@ -20,8 +20,13 @@ export interface VerifiedMcpToken {
   projectId: string;
   projectSlug: string;
   projectName: string;
+  tokenPrefix: string;
   allowedEnvironments: EnvironmentType[];
   scopes: McpScope[];
+}
+
+export interface StoredMcpTokenRecord extends VerifiedMcpToken {
+  revokedAt: Date | null;
 }
 
 export interface McpTokenRepository {
@@ -35,7 +40,7 @@ export interface McpTokenRepository {
     allowedEnvironments: EnvironmentType[];
     scopes: McpScope[];
   }): Promise<McpTokenView>;
-  findActiveByHash(tokenHash: string): Promise<VerifiedMcpToken | null>;
+  findByHash(tokenHash: string): Promise<StoredMcpTokenRecord | null>;
   touchLastUsed(tokenId: string): Promise<void>;
   revokeToken(tokenId: string, actorUserId: string, isAdmin: boolean): Promise<boolean>;
 }

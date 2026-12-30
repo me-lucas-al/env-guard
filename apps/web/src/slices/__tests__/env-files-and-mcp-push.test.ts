@@ -64,6 +64,7 @@ describe("folderPathSchema and McpPushService integrity", () => {
       projectId: "proj-1",
       projectSlug: "core",
       projectName: "Core",
+      tokenPrefix: "eg_live_test01",
       allowedEnvironments: ["development" as const],
       scopes: ["read" as const, "write" as const]
     };

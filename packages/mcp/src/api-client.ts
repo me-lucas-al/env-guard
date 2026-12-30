@@ -64,13 +64,15 @@ export class HttpEnvGuardApiClient implements EnvGuardApiClient {
     projectSlug: string,
     environment: McpEnvironmentType,
     folderPath: string,
-    fileName: string
+    fileName: string,
+    mode: "sync" | "diff" = "sync"
   ): Promise<McpSyncPayload> {
     const params = new URLSearchParams({
       projectSlug,
       environment,
       folderPath,
-      fileName
+      fileName,
+      mode
     });
     return this.requestJson<McpSyncPayload>(`/api/mcp/sync?${params.toString()}`);
   }

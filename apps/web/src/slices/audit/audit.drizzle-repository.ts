@@ -1,11 +1,15 @@
 import type { DatabaseClient } from "@env-guard/db";
-import { and, auditLogs, desc, eq, inArray, projects, users } from "@env-guard/db";
+import { and, auditLogs, desc, eq, ilike, inArray, or, projects, users } from "@env-guard/db";
 import type {
   AuditEntryInput,
   AuditFilter,
   AuditLogView,
   AuditRepository
 } from "./audit.repository";
+
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
 
 export class DrizzleAuditRepository implements AuditRepository {
   constructor(private readonly db: DatabaseClient) {}
@@ -27,6 +31,13 @@ export class DrizzleAuditRepository implements AuditRepository {
         return [];
       }
       conditions.push(inArray(auditLogs.projectId, filter.projectIds));
+    }
+    if (filter.projectSlug) {
+      conditions.push(eq(projects.slug, filter.projectSlug));
+    }
+    if (filter.actorQuery) {
+      const pattern = `%${escapeLikePattern(filter.actorQuery.trim())}%`;
+      conditions.push(or(ilike(users.email, pattern), ilike(users.name, pattern)));
     }
     if (filter.source) {
       conditions.push(eq(auditLogs.source, filter.source));
