@@ -9,13 +9,25 @@ import type {
 } from "./types.js";
 
 const REQUEST_TIMEOUT_MS = 15_000;
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+
+function assertSecureApiUrl(rawUrl: string): string {
+  const parsed = new URL(rawUrl);
+  if (parsed.protocol === "https:") {
+    return rawUrl.replace(/\/+$/, "");
+  }
+  if (parsed.protocol === "http:" && LOCAL_HOSTS.has(parsed.hostname)) {
+    return rawUrl.replace(/\/+$/, "");
+  }
+  throw new Error("ENV_GUARD_API_URL must use https:// for non-localhost hosts");
+}
 
 export class HttpEnvGuardApiClient implements EnvGuardApiClient {
   private readonly baseUrl: string;
   private readonly token: string;
 
   constructor(baseUrl: string, token: string) {
-    this.baseUrl = baseUrl.replace(/\/+$/, "");
+    this.baseUrl = assertSecureApiUrl(baseUrl);
     this.token = token;
   }
 
