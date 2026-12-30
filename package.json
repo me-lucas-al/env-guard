@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "pnpm --filter @env-guard/web dev",
-    "build": "pnpm -r --if-present build",
+    "build": "pnpm --filter \"./packages/*\" --if-present build && pnpm --filter @env-guard/web build:only",
     "typecheck": "pnpm -r --if-present typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",
