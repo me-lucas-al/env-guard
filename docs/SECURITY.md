@@ -94,11 +94,11 @@ Ao atualizar uma instância existente que possua variáveis ou snapshots cifrado
 pg_dump "$DATABASE_URL" > env-guard-backup-$(date +%Y%m%d).sql
 ```
 
-2. **Atualize o schema e execute a re-cifragem atômica de AAD (idempotente e transacional):**
+2. **Aplique as migrations versionadas do Drizzle e execute a re-cifragem atômica de AAD (idempotente e transacional):**
 
 ```bash
-pnpm db:push
+pnpm db:migrate
 pnpm --filter @env-guard/web db:migrate-aad
 ```
 
-Sem a execução prévia desse comando, secrets legados falharão na validação de tag GCM porque o fallback de contexto legado foi removido para eliminar qualquer possibilidade de colisão entre variáveis e snapshots.
+A migration `0001_mcp_tokens_expires_at.sql` adiciona `expires_at` como anulável, preenche tokens existentes com validade de **30 dias** (`now() + interval '30 days'`) sem apagar tokens ativos e só então aplica `SET NOT NULL`. Sem a execução prévia de `db:migrate-aad`, secrets legados falharão na validação de tag GCM porque o fallback de contexto legado foi removido para eliminar qualquer possibilidade de colisão entre variáveis e snapshots.

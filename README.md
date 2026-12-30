@@ -79,12 +79,12 @@ openssl rand -hex 32
 - **`ALLOW_REGISTRATION`** (padrão `false`): o primeiro cadastro sempre cria o administrador inicial (`ADMIN`) de forma atômica. Depois do primeiro usuário, novos registros públicos ficam bloqueados por padrão; defina `ALLOW_REGISTRATION=true` apenas se quiser liberar auto-cadastro aberto.
 - **`TRUST_PROXY`** (padrão `false`) e **`TRUSTED_PROXY_HOPS`** (padrão `1`): **ative `TRUST_PROXY=true` apenas quando a aplicação estiver atrás de um proxy reverso confiável** (Nginx, Traefik, Cloudflare, ALB) que sobrescreve/anexa `X-Forwarded-For`. Em acesso direto sem proxy confiável, mantenha `TRUST_PROXY=false` para impedir falsificação de IP nos limitadores de taxa.
 
-### 2. Subir PostgreSQL e Aplicar o Schema
+### 2. Subir PostgreSQL e Aplicar as Migrations
 
 ```bash
 pnpm install
 docker compose up -d postgres
-pnpm --filter @env-guard/db db:push
+pnpm db:migrate
 ```
 
 ### 3. Rodar Localmente
@@ -113,14 +113,14 @@ Se você já possui uma instalação anterior do **Env Guard** com secrets grava
 pg_dump "$DATABASE_URL" > env-guard-backup-$(date +%Y%m%d).sql
 ```
 
-2. **Aplique o schema atualizado e execute a migração transacional de AAD antes de subir a nova versão da aplicação:**
+2. **Aplique as migrations versionadas do Drizzle e execute a migração transacional de AAD antes de subir a nova versão da aplicação:**
 
 ```bash
-pnpm db:push
+pnpm db:migrate
 pnpm --filter @env-guard/web db:migrate-aad
 ```
 
-> O script `db:migrate-aad` roda dentro de uma única transação PostgreSQL e é **idempotente**: registros já cifrados com `var:` / `snap:` são ignorados sem alteração, permitindo reexecução segura. Sem esta etapa, secrets gravados no formato AAD legado não poderão ser decifrados pela versão nova.
+> A migration `0001_mcp_tokens_expires_at.sql` adiciona `mcp_tokens.expires_at` como anulável, preenche tokens antigos com validade de **30 dias** (`now() + interval '30 days'`) preservando-os sem truncar a tabela e só então aplica `NOT NULL`. O script `db:migrate-aad` roda dentro de uma única transação PostgreSQL e é **idempotente**: registros já cifrados com `var:` / `snap:` são ignorados sem alteração, permitindo reexecução segura. Sem esta etapa, secrets gravados no formato AAD legado não poderão ser decifrados pela versão nova.
 
 ---
 
