@@ -13,8 +13,11 @@ interface TokensTableProps {
 }
 
 export function TokensTable({ tokens, onRevokeToken }: TokensTableProps) {
+  const formatScope = (scope: string) =>
+    scope === "read" ? "leitura" : scope === "write" ? "escrita" : scope;
+
   return (
-    <Card className="overflow-hidden">
+    <Card className="overflow-x-auto">
       <table className="w-full text-left text-xs">
         <thead>
           <tr className="border-b bg-[var(--bg-subtle)] text-[var(--text-muted)]">
@@ -53,7 +56,7 @@ export function TokensTable({ tokens, onRevokeToken }: TokensTableProps) {
                     ))}
                   </div>
                 </td>
-                <td className="p-3 font-mono">{token.scopes.join(", ")}</td>
+                <td className="p-3 font-mono">{token.scopes.map(formatScope).join(", ")}</td>
                 <td className="p-3 font-mono text-[var(--text-secondary)]">
                   {new Date(token.expiresAt).toLocaleDateString("pt-BR")}
                 </td>

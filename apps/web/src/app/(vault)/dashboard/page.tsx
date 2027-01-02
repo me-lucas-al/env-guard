@@ -7,7 +7,7 @@ import { CreateProjectForm } from "@/components/projects/create-project-form";
 import { useVaultUser } from "@/components/providers/session-user-provider";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { apiRequest } from "@/shared/http/api-client";
+import { apiRequest, ClientApiError } from "@/shared/http/api-client";
 import { formatEnvironmentLabel } from "@/shared/lib/env-display";
 import type { ProjectSummaryDto } from "@/types/api";
 
@@ -15,18 +15,24 @@ export default function DashboardPage() {
   const user = useVaultUser();
   const [projects, setProjects] = useState<ProjectSummaryDto[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const loadProjects = useCallback(async () => {
+    setErrorMessage(null);
     try {
       const res = await apiRequest<{ projects: ProjectSummaryDto[] }>("/api/projects");
       setProjects(res.projects);
+    } catch (error) {
+      setErrorMessage(
+        error instanceof ClientApiError ? error.message : "Falha ao carregar os projetos."
+      );
     } finally {
       setLoaded(true);
     }
   }, []);
 
   useEffect(() => {
-    loadProjects().catch(() => {});
+    loadProjects();
   }, [loadProjects]);
 
   return (
@@ -38,6 +44,12 @@ export default function DashboardPage() {
           senha Argon2id para abrir.
         </p>
       </div>
+
+      {errorMessage && (
+        <p className="rounded-md border border-[var(--status-prod)]/35 bg-[var(--status-prod)]/10 px-3 py-2 text-xs font-medium text-[var(--notice-error-text)]">
+          {errorMessage}
+        </p>
+      )}
 
       {user.globalRole !== "VIEWER" && <CreateProjectForm onProjectCreated={loadProjects} />}
 
@@ -76,7 +88,7 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      {loaded && projects.length === 0 && (
+      {!errorMessage && loaded && projects.length === 0 && (
         <Card className="p-10 text-center text-sm text-[var(--text-secondary)]">
           Nenhum cofre de projeto ainda. Crie seu primeiro projeto acima para organizar arquivos{" "}
           <code className="font-mono">.env</code> por ambiente e pasta.
