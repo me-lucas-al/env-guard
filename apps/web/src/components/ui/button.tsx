@@ -15,7 +15,7 @@ const buttonVariants = cva(
         ghost:
           "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]",
         danger:
-          "bg-[var(--status-danger)]/15 text-[var(--status-danger)] border border-[var(--status-danger)]/30 hover:bg-[var(--status-danger)]/25"
+          "bg-[var(--status-danger)]/15 text-[var(--notice-error-text)] border border-[var(--status-danger)]/30 hover:bg-[var(--status-danger)]/25"
       },
       size: {
         sm: "h-8 px-3 text-xs",
