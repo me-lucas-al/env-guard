@@ -28,8 +28,9 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
     <div
       role="dialog"
       aria-modal="true"
+      aria-label="Busca global de chaves"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 pt-24 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-24 backdrop-blur-xs"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -39,6 +40,7 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
           <Search className="h-4 w-4 text-[var(--accent-primary)]" />
           <Input
             autoFocus
+            aria-label="Buscar nome da chave"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Buscar nome da chave nos projetos permitidos (valores permanecem bloqueados)..."

@@ -36,7 +36,7 @@ export function VaultUnlockGate({ projectName, projectSlug, onUnlock }: VaultUnl
     <div className="flex min-h-[60vh] items-center justify-center">
       <Card className="w-full max-w-md p-8 shadow-2xl">
         <div className="mb-5 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-amber-500/30 bg-[var(--accent-muted)] text-[var(--accent-primary)]">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-[var(--badge-amber-border)] bg-[var(--accent-muted)] text-[var(--accent-primary)]">
             <KeyRound className="h-6 w-6" />
           </div>
           <h2 className="text-lg font-bold tracking-tight">Desbloquear {projectName}</h2>
@@ -48,6 +48,7 @@ export function VaultUnlockGate({ projectName, projectSlug, onUnlock }: VaultUnl
 
         <form onSubmit={submitUnlock} className="space-y-4">
           <Input
+            aria-label="Senha da conta"
             type="password"
             autoComplete="current-password"
             placeholder="Digite a senha da sua conta"

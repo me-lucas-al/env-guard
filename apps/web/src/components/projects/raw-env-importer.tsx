@@ -21,6 +21,7 @@ export function RawEnvImporter({
   return (
     <div className="space-y-3">
       <textarea
+        aria-label="Conteúdo .env para importar"
         value={rawText}
         onChange={(e) => onChangeText(e.target.value)}
         disabled={!canWrite}
