@@ -20,6 +20,7 @@ export function EnvVariableRow({ variable, canWrite, onUpdate, onRemove }: EnvVa
     <tr className="border-b last:border-0">
       <td className="p-2">
         <Input
+          aria-label="Nome da variável"
           value={variable.key}
           disabled={!canWrite}
           autoComplete="off"
@@ -30,6 +31,7 @@ export function EnvVariableRow({ variable, canWrite, onUpdate, onRemove }: EnvVa
       </td>
       <td className="p-2">
         <Input
+          aria-label="Valor secreto"
           type={revealed ? "text" : "password"}
           value={variable.value}
           disabled={!canWrite}
@@ -41,6 +43,7 @@ export function EnvVariableRow({ variable, canWrite, onUpdate, onRemove }: EnvVa
       </td>
       <td className="p-2">
         <Input
+          aria-label="Descrição opcional"
           value={variable.description}
           disabled={!canWrite}
           autoComplete="off"

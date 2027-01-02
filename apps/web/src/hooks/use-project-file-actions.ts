@@ -24,9 +24,8 @@ interface FileActionsArgs {
 }
 
 export function useProjectFileActions(args: FileActionsArgs) {
-  const { saving, notice, setNotice, errorMessage, runAction } = useVaultActionRunner(
-    args.onVaultLocked
-  );
+  const { saving, notice, setNotice, errorMessage, clearMessages, runAction } =
+    useVaultActionRunner(args.onVaultLocked);
 
   const runFileMutation = (work: (fileId: string) => Promise<unknown>, successMessage: string) =>
     runAction(async () => {
@@ -76,6 +75,7 @@ export function useProjectFileActions(args: FileActionsArgs) {
     saving,
     notice,
     errorMessage,
+    clearMessages,
     createFolderFile,
     saveCurrentFile,
     importRawToFile,

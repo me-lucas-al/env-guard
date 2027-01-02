@@ -57,12 +57,14 @@ export function CreateProjectForm({ onProjectCreated }: CreateProjectFormProps) 
       <h2 className="mb-3 text-sm font-semibold">Novo cofre de projeto</h2>
       <form onSubmit={submitProject} className="grid gap-3 md:grid-cols-4">
         <Input
+          aria-label="Nome do projeto"
           placeholder="Nome do projeto (ex.: Star API)"
           value={name}
           onChange={(e) => updateProjectName(e.target.value)}
           required
         />
         <Input
+          aria-label="Slug do projeto"
           placeholder="slug (ex.: star-api)"
           className="font-mono text-xs"
           value={slug}
@@ -70,6 +72,7 @@ export function CreateProjectForm({ onProjectCreated }: CreateProjectFormProps) 
           required
         />
         <Input
+          aria-label="Descrição curta do projeto"
           placeholder="Descrição curta"
           value={description}
           onChange={(e) => setDescription(e.target.value)}

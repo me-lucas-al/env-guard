@@ -22,6 +22,7 @@ export function CreateTokenForm({ projects, onTokenCreated }: CreateTokenFormPro
       <form onSubmit={form.issueToken} className="space-y-4">
         <div className="grid gap-3 md:grid-cols-4">
           <Input
+            aria-label="Nome do token"
             placeholder="Nome do token"
             autoComplete="off"
             value={form.name}
@@ -51,6 +52,7 @@ export function CreateTokenForm({ projects, onTokenCreated }: CreateTokenFormPro
             <option value={90}>Expira em 90 dias</option>
           </select>
           <Input
+            aria-label="Senha da conta"
             type="password"
             autoComplete="current-password"
             placeholder="Senha da conta (se o cofre estiver bloqueado)"
@@ -77,7 +79,7 @@ export function CreateTokenForm({ projects, onTokenCreated }: CreateTokenFormPro
                 checked={form.allowWrite}
                 onChange={(e) => form.setAllowWrite(e.target.checked)}
               />
-              Permitir envio (escopo write)
+              Permitir escrita (escopo de envio)
             </label>
           )}
         </div>

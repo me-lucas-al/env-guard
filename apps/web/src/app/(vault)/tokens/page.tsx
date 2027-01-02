@@ -1,50 +1,47 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { CreateTokenForm } from "@/components/tokens/create-token-form";
+import { FreshTokenBanner } from "@/components/tokens/fresh-token-banner";
 import { TokensTable } from "@/components/tokens/tokens-table";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { apiRequest } from "@/shared/http/api-client";
+import { apiRequest, ClientApiError } from "@/shared/http/api-client";
 import type { McpTokenDto, ProjectSummaryDto } from "@/types/api";
 
 export default function TokensPage() {
   const [projects, setProjects] = useState<ProjectSummaryDto[]>([]);
   const [tokens, setTokens] = useState<McpTokenDto[]>([]);
   const [freshToken, setFreshToken] = useState<string | null>(null);
-  const [copiedToken, setCopiedToken] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
-    const [projRes, tokRes] = await Promise.all([
-      apiRequest<{ projects: ProjectSummaryDto[] }>("/api/projects"),
-      apiRequest<{ tokens: McpTokenDto[] }>("/api/tokens")
-    ]);
-    setProjects(projRes.projects);
-    setTokens(tokRes.tokens);
+    setErrorMessage(null);
+    try {
+      const [projRes, tokRes] = await Promise.all([
+        apiRequest<{ projects: ProjectSummaryDto[] }>("/api/projects"),
+        apiRequest<{ tokens: McpTokenDto[] }>("/api/tokens")
+      ]);
+      setProjects(projRes.projects);
+      setTokens(tokRes.tokens);
+    } catch (error) {
+      setErrorMessage(
+        error instanceof ClientApiError ? error.message : "Falha ao carregar tokens MCP."
+      );
+    }
   }, []);
 
   useEffect(() => {
-    loadData().catch(() => {});
+    loadData();
   }, [loadData]);
 
   const revokeTokenById = async (tokenId: string) => {
+    setErrorMessage(null);
     try {
       await apiRequest(`/api/tokens/${tokenId}`, { method: "DELETE" });
       await loadData();
-    } catch {
-      return;
-    }
-  };
-
-  const copyFreshToken = async () => {
-    if (!freshToken) return;
-    try {
-      await navigator.clipboard.writeText(freshToken);
-      setCopiedToken(true);
-      setTimeout(() => setCopiedToken(false), 2000);
-    } catch {
-      return;
+    } catch (error) {
+      setErrorMessage(
+        error instanceof ClientApiError ? error.message : "Falha ao revogar o token."
+      );
     }
   };
 
@@ -58,33 +55,19 @@ export default function TokensPage() {
           <code className="font-mono">@env-guard/mcp</code>.
         </p>
       </div>
-
+      {errorMessage && (
+        <p className="rounded-md border border-[var(--status-prod)]/35 bg-[var(--status-prod)]/10 px-3 py-2 text-xs font-medium text-[var(--notice-error-text)]">
+          {errorMessage}
+        </p>
+      )}
       <CreateTokenForm
         projects={projects}
         onTokenCreated={(plain) => {
           setFreshToken(plain);
-          setCopiedToken(false);
-          loadData().catch(() => {});
+          loadData();
         }}
       />
-
-      {freshToken && (
-        <Card className="border-[var(--badge-amber-border)] bg-[var(--badge-amber-bg)] p-4">
-          <p className="mb-2 text-xs font-semibold text-[var(--badge-amber-text)]">
-            Copie este token agora — ele não será exibido novamente:
-          </p>
-          <div className="flex items-center gap-2">
-            <code className="flex-1 overflow-x-auto rounded border bg-[var(--bg-subtle)] p-2 font-mono text-xs">
-              {freshToken}
-            </code>
-            <Button size="sm" variant="outline" onClick={copyFreshToken}>
-              {copiedToken ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              {copiedToken ? "Copiado" : "Copiar"}
-            </Button>
-          </div>
-        </Card>
-      )}
-
+      {freshToken && <FreshTokenBanner token={freshToken} />}
       <TokensTable tokens={tokens} onRevokeToken={revokeTokenById} />
     </div>
   );

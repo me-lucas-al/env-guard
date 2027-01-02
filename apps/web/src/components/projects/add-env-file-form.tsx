@@ -50,9 +50,8 @@ export function AddEnvFileForm({ environment, onCreateFile }: AddEnvFileFormProp
         <Input
           value={fileName}
           onChange={(e) => setFileName(e.target.value)}
-          placeholder="Arquivo (ex.: .env.local)"
+          placeholder="Arquivo (padrão: .env)"
           className="h-8 w-48 font-mono text-xs"
-          required
         />
       </label>
       <Button type="submit" size="sm" variant="secondary" disabled={submitting}>

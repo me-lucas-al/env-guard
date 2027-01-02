@@ -7,9 +7,9 @@ interface FormFieldProps {
 
 export function FormField({ label, children }: FormFieldProps) {
   return (
-    <div className="space-y-1.5">
-      <label className="text-xs font-medium text-[var(--text-secondary)]">{label}</label>
+    <label className="block space-y-1.5">
+      <span className="block text-xs font-medium text-[var(--text-secondary)]">{label}</span>
       {children}
-    </div>
+    </label>
   );
 }

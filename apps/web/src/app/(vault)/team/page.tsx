@@ -7,14 +7,13 @@ import { Card } from "@/components/ui/card";
 import { apiRequest, ClientApiError } from "@/shared/http/api-client";
 import type { RoleType, TeamUserDto } from "@/types/api";
 
-const ROLES: RoleType[] = ["ADMIN", "DEVELOPER", "VIEWER"];
-
 export default function TeamPage() {
   const user = useVaultUser();
   const [users, setUsers] = useState<TeamUserDto[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const loadTeam = useCallback(async () => {
+    setErrorMessage(null);
     try {
       const res = await apiRequest<{ users: TeamUserDto[] }>("/api/team/users");
       setUsers(res.users);
@@ -26,7 +25,7 @@ export default function TeamPage() {
   }, []);
 
   useEffect(() => {
-    loadTeam().catch(() => {});
+    loadTeam();
   }, [loadTeam]);
 
   const updateUserRole = async (userId: string, globalRole: RoleType) => {
@@ -57,7 +56,7 @@ export default function TeamPage() {
           {errorMessage}
         </p>
       )}
-      <Card className="overflow-hidden">
+      <Card className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b bg-[var(--bg-subtle)] text-[var(--text-muted)]">
@@ -83,7 +82,7 @@ export default function TeamPage() {
                     onChange={(e) => updateUserRole(member.id, e.target.value as RoleType)}
                     className="h-8 rounded-md border bg-[var(--bg-subtle)] px-2 text-xs disabled:opacity-50"
                   >
-                    {ROLES.map((role) => (
+                    {(["ADMIN", "DEVELOPER", "VIEWER"] as RoleType[]).map((role) => (
                       <option key={role} value={role}>
                         {role}
                       </option>
