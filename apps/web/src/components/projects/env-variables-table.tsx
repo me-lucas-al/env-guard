@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { EnvVariableRow } from "@/components/projects/env-variable-row";
 import { Button } from "@/components/ui/button";
+import { useStableRowKeys } from "@/hooks/use-stable-row-keys";
 import type { EnvVariableDto } from "@/types/api";
 
 interface EnvVariablesTableProps {
@@ -16,6 +17,11 @@ export function EnvVariablesTable({
   canWrite,
   onChangeVariables
 }: EnvVariablesTableProps) {
+  const { rowKeys, updateAt, removeAt, appendItem } = useStableRowKeys(
+    variables,
+    onChangeVariables
+  );
+
   return (
     <form
       onSubmit={(event) => event.preventDefault()}
@@ -34,13 +40,11 @@ export function EnvVariablesTable({
         <tbody>
           {variables.map((variable, index) => (
             <EnvVariableRow
-              key={index}
+              key={rowKeys[index]}
               variable={variable}
               canWrite={canWrite}
-              onUpdate={(next) =>
-                onChangeVariables(variables.map((item, idx) => (idx === index ? next : item)))
-              }
-              onRemove={() => onChangeVariables(variables.filter((_, idx) => idx !== index))}
+              onUpdate={(next) => updateAt(index, next)}
+              onRemove={() => removeAt(index)}
             />
           ))}
         </tbody>
@@ -51,7 +55,7 @@ export function EnvVariablesTable({
           variant="ghost"
           size="sm"
           className="mt-3"
-          onClick={() => onChangeVariables([...variables, { key: "", value: "", description: "" }])}
+          onClick={() => appendItem({ key: "", value: "", description: "" })}
         >
           <Plus className="h-3.5 w-3.5" />
           Adicionar variável

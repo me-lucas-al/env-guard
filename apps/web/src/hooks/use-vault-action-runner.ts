@@ -1,12 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { ClientApiError, isProjectLockedError } from "@/shared/http/api-client";
 
 export function useVaultActionRunner(onVaultLocked: () => void) {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const clearMessages = useCallback(() => {
+    setNotice(null);
+    setErrorMessage(null);
+  }, []);
 
   const runAction = async (work: () => Promise<unknown>): Promise<boolean> => {
     setErrorMessage(null);
@@ -26,5 +31,5 @@ export function useVaultActionRunner(onVaultLocked: () => void) {
     }
   };
 
-  return { saving, notice, setNotice, errorMessage, runAction };
+  return { saving, notice, setNotice, errorMessage, clearMessages, runAction };
 }
